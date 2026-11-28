@@ -18,9 +18,8 @@ public final class GeckoCubeAnimatable implements GeoAnimatable {
 
     public GeckoCubeAnimatable(String modelId) {
         this.modelId = modelId;
-        // Custom folders use Lux Companion's animation naming convention.
         this.idleAnimation = RawAnimation.begin()
-                .thenLoop("animation.luxcompanion." + modelId + ".idle");
+                .thenLoop("animation.movinglightblock." + modelId + ".idle");
     }
 
     public void tick() {

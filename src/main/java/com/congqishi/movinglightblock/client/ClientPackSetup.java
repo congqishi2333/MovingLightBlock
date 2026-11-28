@@ -11,7 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
-/** Supplies client resource packs that point at Lux Companion's existing model folders. */
+/** Supplies client resource packs that point at our own GeckoLib model folders. */
 @EventBusSubscriber(modid = MovingLightBlockMod.MODID,
         bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientPackSetup {

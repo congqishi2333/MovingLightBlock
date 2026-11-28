@@ -71,7 +71,7 @@ public class ModelSelectScreen extends Screen {
                 label = Component.translatable("gui.movinglightblock.model_default");
             } else if (name.startsWith(GeckoModelManager.PREFIX)) {
                 String id = name.substring(GeckoModelManager.PREFIX.length());
-                label = Component.literal("Lux: " + GeckoModelManager.displayName(id));
+                label = Component.literal(GeckoModelManager.displayName(id));
             } else {
                 label = Component.literal(name);
             }

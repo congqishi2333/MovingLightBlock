@@ -79,7 +79,7 @@ public final class ModelManager {
                 // Keep just the default entry.
             }
         }
-        // Existing Lux Companion folders are reused as-is instead of creating a second path.
+        // GeckoLib models live in our own subfolder so they do not mix with rolling presets.
         for (String id : GeckoModelManager.list()) {
             names.add(GeckoModelManager.PREFIX + id);
         }

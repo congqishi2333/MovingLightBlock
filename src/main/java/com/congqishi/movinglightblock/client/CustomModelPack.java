@@ -25,36 +25,34 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Exposes one folder from {@code luxcompanion/companions} as a client resource pack.
+ * Exposes one folder from {@code config/movinglightblock/models/gecko} as a client resource pack.
  *
  * <p>GeckoLib only asks Minecraft for resource locations, so mapping the local files into our
- * namespace is enough to render them. The folder layout stays identical to Lux Companion's.</p>
+ * namespace is enough to render them.</p>
  */
 final class CustomModelPack extends AbstractPackResources {
     private static final String NAMESPACE = "movinglightblock";
 
     private final String id;
-    private final Path root;
     private final Map<String, Path> virtualToReal;
 
     CustomModelPack(String id, Path root) {
         super(new PackLocationInfo(
-                "movinglightblock_gecko_" + id,
-                Component.literal("Moving Light Block: " + id),
+                "movinglightblock_model_" + id,
+                Component.literal("Moving Light Block model: " + id),
                 PackSource.BUILT_IN,
                 Optional.empty()));
         this.id = id;
-        this.root = root;
 
         Map<String, Path> files = new HashMap<>();
         files.put(virtual("geo/" + id + ".geo.json"), root.resolve("model").resolve(id + ".geo.json"));
-        files.put(virtual("textures/companion/" + id + ".png"),
+        files.put(virtual("textures/model/" + id + ".png"),
                 root.resolve("textures").resolve(id + ".png"));
 
         Path glow = root.resolve("textures").resolve(id + "_glowmask.png");
         try {
             if (Files.isRegularFile(glow) && Files.size(glow) > 0L) {
-                files.put(virtual("textures/companion/" + id + "_glowmask.png"), glow);
+                files.put(virtual("textures/model/" + id + "_glowmask.png"), glow);
             }
         } catch (IOException ignored) {
             // The glow mask is optional; skip it when its size cannot be read.
@@ -63,10 +61,6 @@ final class CustomModelPack extends AbstractPackResources {
         files.put(virtual("animations/" + id + ".animation.json"),
                 root.resolve("animations").resolve(id + ".animation.json"));
         this.virtualToReal = Collections.unmodifiableMap(files);
-    }
-
-    String companionId() {
-        return id;
     }
 
     private static String virtual(String path) {

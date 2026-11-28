@@ -23,7 +23,7 @@ public final class GeckoCubeModel extends GeoModel<GeckoCubeAnimatable> {
 
     @Override
     public ResourceLocation getTextureResource(GeckoCubeAnimatable animatable) {
-        return id("textures/companion/" + id + ".png");
+        return id("textures/model/" + id + ".png");
     }
 
     @Override

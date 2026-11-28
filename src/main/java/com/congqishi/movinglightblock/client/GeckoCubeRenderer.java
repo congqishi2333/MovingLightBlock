@@ -5,15 +5,28 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 import java.util.HashMap;
 import java.util.Map;
 
-/** Draws a selected custom GeckoLib model in place of the vanilla rolling cube. */
+/**
+ * Draws a selected GeckoLib model in place of the vanilla rolling cube.
+ *
+ * <p>Texture layers:</p>
+ * <ol>
+ *   <li>base pass: {@code textures/model/<id>.png}</li>
+ *   <li>optional glow pass: {@code textures/model/<id>_glowmask.png}, added only when present</li>
+ * </ol>
+ * <p>When the model contains the configured glow bone, the glow pass is limited to that bone
+ * and its children. If it does not, the whole model glows.</p>
+ */
 public final class GeckoCubeRenderer {
     private static final Map<String, Entry> CACHE = new HashMap<>();
 
@@ -33,7 +46,11 @@ public final class GeckoCubeRenderer {
     public static void render(String modelId, RollingLightEntity entity, PoseStack poseStack,
                               MultiBufferSource bufferSource, int light, float partialTick,
                               Quaternionf rotation) {
-        Entry entry = CACHE.computeIfAbsent(modelId, Entry::new);
+        GeckoModelManager.ModelInfo info = GeckoModelManager.info(modelId);
+        if (info == null) {
+            return;
+        }
+        Entry entry = CACHE.computeIfAbsent(modelId, id -> new Entry(info));
 
         // EntityRenderer has already moved us to the entity's feet. Roll around the cube centre,
         // then let GeckoLib's preRender add its own half-block model offset.
@@ -50,18 +67,48 @@ public final class GeckoCubeRenderer {
         private final GeckoCubeAnimatable animatable;
         private final CubeRenderer renderer;
 
-        private Entry(String modelId) {
-            this.animatable = new GeckoCubeAnimatable(modelId);
-            this.renderer = new CubeRenderer(modelId);
+        private Entry(GeckoModelManager.ModelInfo info) {
+            this.animatable = new GeckoCubeAnimatable(info.id());
+            this.renderer = new CubeRenderer(info);
+        }
+    }
+
+    private static final class GlowLayer extends GeoRenderLayer<GeckoCubeAnimatable> {
+        private GlowLayer(CubeRenderer renderer) {
+            super(renderer);
+        }
+
+        private RenderType glowRenderType(GeckoCubeAnimatable animatable) {
+            ResourceLocation texture = getRenderer().getTextureLocation(animatable);
+            return AutoGlowingTexture.getRenderType(texture);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, GeckoCubeAnimatable animatable, BakedGeoModel model,
+                           RenderType renderType, MultiBufferSource bufferSource,
+                           VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            RenderType glowType = glowRenderType(animatable);
+            if (glowType == null) {
+                return;
+            }
+            getRenderer().reRender(model, poseStack, bufferSource, animatable, glowType,
+                    bufferSource.getBuffer(glowType), partialTick, packedLight, packedOverlay, 0xFFFFFFFF);
         }
     }
 
     private static final class CubeRenderer extends GeoObjectRenderer<GeckoCubeAnimatable> {
-        private CubeRenderer(String modelId) {
-            super(new GeckoCubeModel(modelId));
-            // Lux Companion models are authored in 1/16-block units and roughly 4 units wide.
-            withScale(1.5F);
-            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        private final String glowBone;
+        private boolean glowBonePresent;
+        private boolean insideGlowBone;
+
+        private CubeRenderer(GeckoModelManager.ModelInfo info) {
+            super(new GeckoCubeModel(info.id()));
+            float scale = info.scale() > 0.0F ? info.scale() : GeckoModelManager.DEFAULT_SCALE;
+            withScale(scale);
+            this.glowBone = info.glowBone() == null ? "" : info.glowBone();
+            if (info.hasGlowMask()) {
+                addRenderLayer(new GlowLayer(this));
+            }
         }
 
         @Override
@@ -69,12 +116,36 @@ public final class GeckoCubeRenderer {
                               BakedGeoModel model, MultiBufferSource bufferSource,
                               VertexConsumer buffer, boolean isReRender, float partialTick,
                               int packedLight, int packedOverlay, int color) {
+            if (!isReRender) {
+                insideGlowBone = false;
+                glowBonePresent = !glowBone.isBlank() && model.getBone(glowBone).isPresent();
+            }
             super.preRender(poseStack, animatable, model, bufferSource, buffer,
                     isReRender, partialTick, packedLight, packedOverlay, color);
             // The base pass keeps GeckoLib's half-block offset; the glow pass must not apply it twice.
             if (isReRender) {
                 poseStack.translate(-0.5F, -0.51F, -0.5F);
             }
+        }
+
+        @Override
+        public void renderRecursively(PoseStack poseStack, GeckoCubeAnimatable animatable,
+                                      GeoBone bone, RenderType renderType,
+                                      MultiBufferSource bufferSource, VertexConsumer buffer,
+                                      boolean isReRender, float partialTick, int packedLight,
+                                      int packedOverlay, int color) {
+            boolean isGlowBone = !glowBone.isBlank() && bone.getName().equals(glowBone);
+            if (isReRender && glowBonePresent && !insideGlowBone && !isGlowBone) {
+                return;
+            }
+
+            boolean previous = insideGlowBone;
+            if (isGlowBone) {
+                insideGlowBone = true;
+            }
+            super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource,
+                    buffer, isReRender, partialTick, packedLight, packedOverlay, color);
+            insideGlowBone = previous;
         }
     }
 }
