@@ -48,20 +48,33 @@ public class ModelSelectScreen extends Screen {
         int x = (this.width - BUTTON_WIDTH) / 2;
         int y = 56;
         boolean presetsHeading = false;
+        boolean geckoHeading = false;
 
         for (int i = 0; i < count; i++) {
             String name = models.get(from + i);
             if (ModelManager.DEFAULT.equals(name)) {
                 heading(x, y, "gui.movinglightblock.model_group.default");
                 y += 16;
+            } else if (name.startsWith(GeckoModelManager.PREFIX)) {
+                if (!geckoHeading) {
+                    heading(x, y, "gui.movinglightblock.model_group.gecko");
+                    y += 16;
+                    geckoHeading = true;
+                }
             } else if (!presetsHeading) {
                 heading(x, y, "gui.movinglightblock.model_group.presets");
                 y += 16;
                 presetsHeading = true;
             }
-            Component label = ModelManager.DEFAULT.equals(name)
-                    ? Component.translatable("gui.movinglightblock.model_default")
-                    : Component.literal(name);
+            Component label;
+            if (ModelManager.DEFAULT.equals(name)) {
+                label = Component.translatable("gui.movinglightblock.model_default");
+            } else if (name.startsWith(GeckoModelManager.PREFIX)) {
+                String id = name.substring(GeckoModelManager.PREFIX.length());
+                label = Component.literal("Lux: " + GeckoModelManager.displayName(id));
+            } else {
+                label = Component.literal(name);
+            }
             if (name.equals(ModelManager.active())) {
                 label = Component.literal("[ ").append(label).append(" ]");
             }
@@ -71,9 +84,15 @@ public class ModelSelectScreen extends Screen {
                 Minecraft.getInstance().setScreen(parent);
             }).pos(x, y).size(BUTTON_WIDTH, BUTTON_HEIGHT).build();
             this.addRenderableWidget(entry);
-            tip(entry,
-                    Component.translatable("gui.movinglightblock.tooltip.model_entry", name),
-                    Component.translatable("gui.movinglightblock.tooltip.model_entry.desc"));
+            if (name.startsWith(GeckoModelManager.PREFIX)) {
+                tip(entry,
+                        Component.translatable("gui.movinglightblock.tooltip.model_entry", label),
+                        Component.translatable("gui.movinglightblock.tooltip.model_entry.gecko.desc"));
+            } else {
+                tip(entry,
+                        Component.translatable("gui.movinglightblock.tooltip.model_entry", name),
+                        Component.translatable("gui.movinglightblock.tooltip.model_entry.desc"));
+            }
             y += BUTTON_HEIGHT + 4;
         }
 

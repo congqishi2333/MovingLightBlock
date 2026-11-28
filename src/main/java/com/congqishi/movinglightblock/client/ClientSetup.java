@@ -41,6 +41,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         SoundController.tick();
+        GeckoCubeRenderer.tick();
     }
 
     /** Re-login only refreshes model/sound config files; the summoned cube is left alone. */

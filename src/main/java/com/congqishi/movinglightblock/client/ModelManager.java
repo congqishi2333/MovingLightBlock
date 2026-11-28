@@ -79,6 +79,10 @@ public final class ModelManager {
                 // Keep just the default entry.
             }
         }
+        // Existing Lux Companion folders are reused as-is instead of creating a second path.
+        for (String id : GeckoModelManager.list()) {
+            names.add(GeckoModelManager.PREFIX + id);
+        }
         return names;
     }
 
@@ -86,7 +90,12 @@ public final class ModelManager {
         try {
             if (Files.exists(ACTIVE)) {
                 String name = Files.readString(ACTIVE).trim();
-                if (!name.isEmpty() && name.toLowerCase().endsWith(".json")
+                if (name.startsWith(GeckoModelManager.PREFIX)) {
+                    String id = name.substring(GeckoModelManager.PREFIX.length());
+                    if (GeckoModelManager.has(id)) {
+                        return name;
+                    }
+                } else if (!name.isEmpty() && name.toLowerCase().endsWith(".json")
                         && Files.isRegularFile(DIR.resolve(name))) {
                     return name;
                 }

@@ -37,6 +37,14 @@ neoForge {
 
 repositories {
     mavenCentral()
+    maven {
+        url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+    }
+}
+
+dependencies {
+    compileOnly "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.2"
+    runtimeOnly "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.2"
 }
 
 tasks.withType(JavaCompile).configureEach {

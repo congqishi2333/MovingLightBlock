@@ -41,6 +41,7 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
     private RollingConfig rollingConfig;
     private long lastConfigLoadNanos = System.nanoTime();
     private int lastModelRevision = ModelManager.revision();
+    private String lastActiveModel = ModelManager.active();
 
     public RollingLightRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -58,30 +59,44 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
         boolean managerChanged = manager != this.lastManager;
         int modelRevision = ModelManager.revision();
         boolean modelChanged = modelRevision != this.lastModelRevision;
+        String activeModel = ModelManager.active();
+        boolean selectionChanged = !activeModel.equals(this.lastActiveModel);
         long now = System.nanoTime();
         // ResourceManager.reload() can keep the same instance, so also poll periodically.
-        if (managerChanged || modelChanged || now - this.lastConfigLoadNanos > 500_000_000L) {
+        if (managerChanged || modelChanged || selectionChanged
+                || now - this.lastConfigLoadNanos > 500_000_000L) {
             this.lastManager = manager;
             this.lastModelRevision = modelRevision;
+            this.lastActiveModel = activeModel;
             this.rollingConfig = ModelManager.load(manager);
             this.lastConfigLoadNanos = now;
-            if (managerChanged || modelChanged) {
+            if (managerChanged || modelChanged || selectionChanged) {
                 this.states.clear();
+                GeckoCubeRenderer.invalidate();
             }
         }
 
         Quaternionf rotation = updateRotation(entity, partialTick);
+
+        // Use the real light at the cube's position. Rendering with a fixed full-bright value
+        // made the cube look lit even when its hidden block emitted zero light.
+        int worldLight = LevelRenderer.getLightColor(entity.level(),
+                BlockPos.containing(entity.getX(), entity.getY(), entity.getZ()));
+
+        if (activeModel.startsWith(GeckoModelManager.PREFIX)) {
+            String id = activeModel.substring(GeckoModelManager.PREFIX.length());
+            if (GeckoModelManager.has(id)) {
+                GeckoCubeRenderer.render(id, entity, poseStack, bufferSource,
+                        worldLight, partialTick, rotation);
+                return;
+            }
+        }
 
         poseStack.pushPose();
         // The block model is defined from the lower corner; the entity origin is at the feet.
         poseStack.translate(0.0D, 0.5D, 0.0D);
         poseStack.mulPose(rotation);
         poseStack.translate(-0.5D, -0.5D, -0.5D);
-
-        // Use the real light at the cube's position. Rendering with a fixed full-bright value
-        // made the cube look lit even when its hidden block emitted zero light.
-        int worldLight = LevelRenderer.getLightColor(entity.level(),
-                BlockPos.containing(entity.getX(), entity.getY(), entity.getZ()));
         this.blockRenderer.renderSingleBlock(
                 this.renderState,
                 poseStack,
