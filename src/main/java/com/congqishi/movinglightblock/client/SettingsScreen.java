@@ -35,12 +35,16 @@ public class SettingsScreen extends Screen {
     private static final int ROW_HEIGHT = 42;
     private static final int TOP = 34;
     private static final int BOTTOM = 36;
+    private static final int FOOTER_MARGIN = 26;
+    private static final int FOOTER_HEIGHT = 20;
 
     private final Screen parent;
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, Object> working = new HashMap<>();
     private final Map<String, Object> originals = new HashMap<>();
     private final Map<AbstractWidget, List<Component>> tooltips = new HashMap<>();
+    private Button saveButton;
+    private Button doneButton;
     private int scroll;
     private int maxScroll;
 
@@ -147,16 +151,17 @@ public class SettingsScreen extends Screen {
             tip(widget, row.label, row.description);
         }
 
-        int footerY = height - 26;
-        Button save = Button.builder(Component.translatable("gui.movinglightblock.settings_save"),
-                button -> save()).pos(left, footerY).size(120, 20).build();
-        addRenderableWidget(save);
-        tip(save, Component.translatable("gui.movinglightblock.tooltip.settings_save.desc"));
+        int footerY = height - FOOTER_MARGIN;
+        this.saveButton = Button.builder(
+                        Component.translatable("gui.movinglightblock.settings_save"), button -> save())
+                .pos(left, footerY).size(120, FOOTER_HEIGHT).build();
+        addRenderableWidget(this.saveButton);
+        tip(this.saveButton, Component.translatable("gui.movinglightblock.tooltip.settings_save.desc"));
 
-        Button done = Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .pos(left + CONTENT_WIDTH - 100, footerY).size(100, 20).build();
-        addRenderableWidget(done);
-        tip(done, Component.translatable("gui.movinglightblock.tooltip.done"));
+        this.doneButton = Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .pos(left + CONTENT_WIDTH - 100, footerY).size(100, FOOTER_HEIGHT).build();
+        addRenderableWidget(this.doneButton);
+        tip(this.doneButton, Component.translatable("gui.movinglightblock.tooltip.done"));
     }
 
     private Component toggleLabel(String key) {
@@ -261,8 +266,15 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // No world blur: it reduces the contrast of the setting descriptions.
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        // Screen.render() already paints the background. Drawing our text after it keeps
+        // the background pass from ending up on top of the labels.
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
 
         int left = (width - CONTENT_WIDTH) / 2;
@@ -291,7 +303,18 @@ public class SettingsScreen extends Screen {
             guiGraphics.fill(barX, thumbY, barX + 2, thumbY + thumb, 0xFFA0A0A8);
         }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        // The footer buttons stay in place while the rows scroll. Mask everything below
+        // that row, then redraw the buttons on top so no row can show through them.
+        int footerY = height - FOOTER_MARGIN;
+        guiGraphics.fill(0, footerY, this.width, this.height, 0xFF121217);
+        guiGraphics.fill(0, footerY, this.width, footerY + 1, 0xFF3A3A42);
+        if (this.saveButton != null) {
+            this.saveButton.render(guiGraphics, mouseX, mouseY, partialTick);
+        }
+        if (this.doneButton != null) {
+            this.doneButton.render(guiGraphics, mouseX, mouseY, partialTick);
+        }
+
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractWidget widget && widget.active && widget.isHovered()) {
                 List<Component> lines = this.tooltips.get(widget);

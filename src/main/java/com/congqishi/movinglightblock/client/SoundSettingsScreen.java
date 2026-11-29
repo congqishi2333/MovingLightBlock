@@ -23,7 +23,7 @@ public class SoundSettingsScreen extends Screen {
     private static final int FIELD_WIDTH = 118;
     private static final int NUMBER_WIDTH = 44;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int START_Y = 64;
+    private static final int START_Y = 52;
 
     private final Screen parent;
     private final SoundSettings working;
@@ -157,8 +157,14 @@ public class SoundSettingsScreen extends Screen {
     }
 
     @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Keep the sound descriptions readable without a blurred world behind them.
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        // Screen.render() paints the background; draw text afterwards so nothing covers it.
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
 
         int center = this.width / 2;
@@ -166,13 +172,13 @@ public class SoundSettingsScreen extends Screen {
 
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.movinglightblock.sound_group.phases"),
-                left, 34, 0xFFD8A24A, false);
+                left, 24, 0xFFD8A24A, false);
         guiGraphics.drawString(this.font,
-                Component.translatable("gui.movinglightblock.sound_file"), left + 62, 51, 0xA0A0A8, false);
+                Component.translatable("gui.movinglightblock.sound_file"), left + 62, 38, 0xA0A0A8, false);
         guiGraphics.drawString(this.font,
-                Component.translatable("gui.movinglightblock.sound_volume"), left + 186, 51, 0xA0A0A8, false);
+                Component.translatable("gui.movinglightblock.sound_volume"), left + 186, 38, 0xA0A0A8, false);
         guiGraphics.drawString(this.font,
-                Component.translatable("gui.movinglightblock.sound_speed"), left + 236, 51, 0xA0A0A8, false);
+                Component.translatable("gui.movinglightblock.sound_speed"), left + 236, 38, 0xA0A0A8, false);
 
         for (int i = 0; i < SoundSettings.Phase.values().length; i++) {
             SoundSettings.Phase phase = SoundSettings.Phase.values()[i];
@@ -188,7 +194,6 @@ public class SoundSettingsScreen extends Screen {
                 left, Math.min(this.height - 42, START_Y
                         + SoundSettings.Phase.values().length * ROW_HEIGHT + 6), 0xA0A0A8, false);
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractWidget widget && widget.active && widget.isHovered()) {
                 List<Component> lines = this.tooltips.get(widget);

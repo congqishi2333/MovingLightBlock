@@ -147,8 +147,14 @@ public class ModelSelectScreen extends Screen {
     }
 
     @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Model names must stay sharp, so skip the world blur on this screen.
+    }
+
+    @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        // Draw labels after Screen.render() so its background pass cannot cover them.
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 16, 0xFFFFFF);
         guiGraphics.drawCenteredString(this.font,
                 Component.translatable("gui.movinglightblock.model_hint"),
@@ -157,7 +163,6 @@ public class ModelSelectScreen extends Screen {
             guiGraphics.drawString(this.font, headingTexts.get(i),
                     (this.width - BUTTON_WIDTH) / 2, headingYs.get(i), 0xFFD8A24A, false);
         }
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractWidget widget && widget.active && widget.isHovered()) {
                 List<Component> lines = this.tooltips.get(widget);
