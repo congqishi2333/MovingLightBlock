@@ -24,7 +24,8 @@ import java.util.Map;
 /** Edits the four JSON-backed sound phases. Opening this screen creates the sound folder. */
 public class SoundSettingsScreen extends Screen {
     private static final int ROW_HEIGHT = 34;
-    private static final int FIELD_WIDTH = 118;
+    private static final int FIELD_WIDTH = 92;
+    private static final int CLEAR_WIDTH = 28;
     private static final int NUMBER_WIDTH = 44;
     private static final int BUTTON_HEIGHT = 20;
     private static final int START_Y = 52;
@@ -69,6 +70,16 @@ public class SoundSettingsScreen extends Screen {
             addRenderableWidget(file);
             files.put(phase, file);
             fileTip(file, entry.file);
+
+            Button clear = Button.builder(
+                            Component.translatable("gui.movinglightblock.sound_clear"),
+                            button -> {
+                                working.entry(phase).file = "";
+                                fileTip(file, "");
+                            })
+                    .pos(left + 62 + FIELD_WIDTH + 2, y).size(CLEAR_WIDTH, BUTTON_HEIGHT).build();
+            addRenderableWidget(clear);
+            tip(clear, "gui.movinglightblock.tooltip.sound_clear.desc");
 
             EditBox volume = new EditBox(this.font, left + 186, y, NUMBER_WIDTH, BUTTON_HEIGHT,
                     Component.translatable("gui.movinglightblock.sound_volume"));
