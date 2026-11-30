@@ -285,20 +285,29 @@ function measure(s, size, pageIndex, topYEff, showHeadings) {
   return { pages, from, count, items, lastBottom: y - rowGap };
 }
 
+function measureWorst(s, size, topYEff, showHeadings) {
+  const pages = Math.max(1, Math.ceil(s.modelCount / size));
+  let maxBottom = 0;
+  for (let p = 0; p < pages; p++) {
+    maxBottom = Math.max(maxBottom, measure(s, size, p, topYEff, showHeadings).lastBottom);
+  }
+  return { pages, lastBottom: maxBottom };
+}
+
 function compute(s) {
   const contentBottom = s.guiHeight - s.pageButtonsOffset - s.contentGap;
   const topYEff = Math.min(s.topY, Math.max(s.minTopY, contentBottom - s.rowHeight));
   const showHeadings = contentBottom - topYEff >= s.headingHeight + s.buttonHeight;
   let candidate = Math.max(1, Math.floor((contentBottom - topYEff) / s.rowHeight));
-  let layout = measure(s, candidate, page, topYEff, showHeadings);
-  while (layout.lastBottom > contentBottom && candidate > 1) {
+  let worst = measureWorst(s, candidate, topYEff, showHeadings);
+  while (worst.lastBottom > contentBottom && candidate > 1) {
     candidate--;
-    layout = measure(s, candidate, page, topYEff, showHeadings);
+    worst = measureWorst(s, candidate, topYEff, showHeadings);
   }
   const perPage = candidate;
-  page = Math.max(0, Math.min(page, layout.pages - 1));
-  layout = measure(s, perPage, page, topYEff, showHeadings);
-  return { s, contentBottom, topYEff, showHeadings, perPage, layout };
+  page = Math.max(0, Math.min(page, worst.pages - 1));
+  const layout = measure(s, perPage, page, topYEff, showHeadings);
+  return { s, contentBottom, topYEff, showHeadings, perPage, worst, layout };
 }
 
 function addText(screen, text, x, y, cls) {
@@ -333,7 +342,7 @@ function addButton(screen, text, x, y, w, h, warn, pageIndex) {
 function draw() {
   const s = readState();
   current = compute(s);
-  const { contentBottom, topYEff, showHeadings, perPage, layout } = current;
+  const { contentBottom, topYEff, showHeadings, perPage, worst, layout } = current;
   const warn = [];
   const screen = $('screen');
   screen.innerHTML = '';
@@ -375,6 +384,11 @@ function draw() {
   addButton(screen, '完成', Math.floor((s.guiWidth - 100) / 2), doneY,
       100, s.buttonHeight, warn);
 
+  if (worst.lastBottom > contentBottom) {
+    warn.push('存在分组标题更多的页：worstBottom=' + worst.lastBottom
+        + ' > contentBottom=' + contentBottom);
+  }
+
   $('stats').textContent =
       'Screen: ' + s.guiWidth + ' x ' + s.guiHeight + '\n' +
       'contentBottom=' + contentBottom +
@@ -384,7 +398,8 @@ function draw() {
       '  pages=' + layout.pages +
       '  page=' + (page + 1) + '\n' +
       'lastBottom=' + layout.lastBottom +
-      '  margin=' + (s.guiHeight - layout.lastBottom);
+      '  worstBottom=' + worst.lastBottom +
+      '  margin=' + (s.guiHeight - worst.lastBottom);
 
   $('warn').textContent = warn.length ? ('越界：\n' + warn.join('\n')) : '没有越界。';
 }

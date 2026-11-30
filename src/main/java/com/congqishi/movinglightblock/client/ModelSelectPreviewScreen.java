@@ -104,14 +104,28 @@ public class ModelSelectPreviewScreen extends Screen {
         boolean showHeadings = contentBottom - topY >= headingHeight + buttonHeight;
 
         int candidate = Math.max(1, (contentBottom - topY) / stride);
-        Metrics layout = measure(config, candidate, page, stride, buttonHeight,
+        int worst = worstBottom(config, candidate, stride, buttonHeight,
                 headingHeight, contentBottom, topY, showHeadings);
-        while (layout.lastBottom() > contentBottom && candidate > 1) {
+        while (worst > contentBottom && candidate > 1) {
             candidate--;
-            layout = measure(config, candidate, page, stride, buttonHeight,
+            worst = worstBottom(config, candidate, stride, buttonHeight,
                     headingHeight, contentBottom, topY, showHeadings);
         }
-        return layout;
+        return measure(config, candidate, page, stride, buttonHeight,
+                headingHeight, contentBottom, topY, showHeadings);
+    }
+
+    private static int worstBottom(UiPreviewConfig config, int size, int stride, int buttonHeight,
+                                   int headingHeight, int contentBottom, int topY,
+                                   boolean showHeadings) {
+        int models = Math.max(0, config.modelCount);
+        int pages = Math.max(1, (models + size - 1) / size);
+        int maxBottom = 0;
+        for (int pageIndex = 0; pageIndex < pages; pageIndex++) {
+            maxBottom = Math.max(maxBottom, measure(config, size, pageIndex, stride,
+                    buttonHeight, headingHeight, contentBottom, topY, showHeadings).lastBottom());
+        }
+        return maxBottom;
     }
 
     private static Metrics measure(UiPreviewConfig config, int size, int pageIndex, int stride,

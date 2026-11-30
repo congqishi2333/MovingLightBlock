@@ -149,12 +149,26 @@ public class ModelSelectScreen extends Screen {
 
     private Layout fitLayout(int startPerPage, int contentBottom, int topY, boolean showHeadings) {
         int candidate = Math.max(1, startPerPage);
-        Layout layout = measure(candidate, page, topY, showHeadings);
+        Layout layout = worstLayout(candidate, topY, showHeadings);
         while (layout.lastBottom() > contentBottom && candidate > 1) {
             candidate--;
-            layout = measure(candidate, page, topY, showHeadings);
+            layout = worstLayout(candidate, topY, showHeadings);
         }
         return layout;
+    }
+
+    /**
+     * Measures every possible page and returns the tallest one. Pages do not carry the same
+     * number of group headings, so using the current page alone would change perPage when the
+     * player turns a page (for example 1/3 followed by 2/2).
+     */
+    private Layout worstLayout(int size, int topY, boolean showHeadings) {
+        int pages = Math.max(1, (models.size() + size - 1) / size);
+        int maxBottom = 0;
+        for (int pageIndex = 0; pageIndex < pages; pageIndex++) {
+            maxBottom = Math.max(maxBottom, measure(size, pageIndex, topY, showHeadings).lastBottom());
+        }
+        return new Layout(size, List.of(), maxBottom);
     }
 
     /** Measures one page without creating widgets, including its group headings. */
