@@ -41,14 +41,12 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
             {9, 64, 25, 63, 43, 64}  // storage
     };
     private static final int BUTTON_SIZE = 16;
-    private static final float BASE_YAW = 0.7F;
-    private static final float BASE_PITCH = 0.35F;
     private static final float LOOK_RADIUS = 32.0F;
     private static final float MAX_PITCH = 80.0F * Mth.DEG_TO_RAD;
     private static final float LOOK_SMOOTHING = 0.25F;
 
-    private float lookYaw = BASE_YAW;
-    private float lookPitch = BASE_PITCH;
+    private float lookYaw = 0.0F;
+    private float lookPitch = 0.0F;
 
     public RollingLightScreen(RollingLightMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -182,9 +180,10 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         int localY = mouseY - this.topPos;
         float dx = localX - centerX;
         float dy = localY - centerY;
-        float targetYaw = BASE_YAW - (float) Math.atan2(dx, LOOK_RADIUS);
+        // Preview centre means straight ahead, just like the vanilla inventory model.
+        float targetYaw = -(float) Math.atan2(dx, LOOK_RADIUS);
         float targetPitch = Mth.clamp(
-                BASE_PITCH + (float) Math.atan2(dy, LOOK_RADIUS),
+                -(float) Math.atan2(dy, LOOK_RADIUS),
                 -MAX_PITCH, MAX_PITCH);
         this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw, targetYaw);
         this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch, targetPitch);
