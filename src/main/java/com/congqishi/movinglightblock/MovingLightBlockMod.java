@@ -127,6 +127,7 @@ public class MovingLightBlockMod {
         }
         CompoundTag contents = light.getStoredMenu().copy();
         contents.putInt("LightLevel", light.getLightLevel());
+        light.saveNameTo(contents);
         ItemStack item = new ItemStack(MOVING_LIGHT_ITEM.get());
         if (!contents.isEmpty()) {
             item.set(ModDataComponents.STORED_ITEMS.get(), contents);

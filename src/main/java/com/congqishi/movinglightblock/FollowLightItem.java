@@ -79,6 +79,7 @@ public final class FollowLightItem extends Item {
             }
             CompoundTag oldContents = old.getStoredMenu().copy();
             oldContents.putInt("LightLevel", old.getLightLevel());
+            old.saveNameTo(oldContents);
             stack.set(ModDataComponents.STORED_ITEMS.get(), oldContents);
             if (openMenu != null) {
                 // The contents now live in the placement item; do not return them again when
@@ -100,6 +101,7 @@ public final class FollowLightItem extends Item {
             if (stored.contains("LightLevel")) {
                 entity.setLightLevel(stored.getInt("LightLevel"));
             }
+            entity.loadNameFrom(stored);
             stack.remove(ModDataComponents.STORED_ITEMS.get());
         }
         entity.setPos(LightFollower.findSpawnPos(level, (ServerPlayer) player));

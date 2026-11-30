@@ -5,6 +5,7 @@ import com.congqishi.movinglightblock.menu.RollingLightMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -32,6 +33,9 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,6 +51,7 @@ import java.util.UUID;
  * the resource pack's {@code assets/movinglightblock/rolling.json}.</p>
  */
 public class RollingLightEntity extends Entity implements MenuProvider {
+    private static final Logger LOGGER = LoggerFactory.getLogger(RollingLightEntity.class);
     private static final double GRAVITY = 0.08D;
     private static final double TERMINAL_VELOCITY = 3.9D;
     /** A plain Entity has no LivingEntity step-up, so small ledges need an explicit check. */
@@ -170,6 +175,32 @@ public class RollingLightEntity extends Entity implements MenuProvider {
 
     public void setStoredMenu(CompoundTag tag) {
         this.storedMenu = tag == null ? new CompoundTag() : tag.copy();
+    }
+
+    /** Copies the custom name into the item NBT used when the cube is picked up or replaced. */
+    public void saveNameTo(CompoundTag tag) {
+        Component name = this.getCustomName();
+        if (name != null) {
+            tag.putString("CustomName", Component.Serializer.toJson(name, this.registryAccess()));
+        }
+        if (this.isCustomNameVisible()) {
+            tag.putBoolean("CustomNameVisible", true);
+        }
+    }
+
+    /** Restores a name saved by {@link #saveNameTo(CompoundTag)} onto a summoned cube. */
+    public void loadNameFrom(CompoundTag tag) {
+        if (tag.contains("CustomName", Tag.TAG_STRING)) {
+            try {
+                this.setCustomName(Component.Serializer.fromJson(
+                        tag.getString("CustomName"), this.registryAccess()));
+            } catch (Exception exception) {
+                LOGGER.warn("Failed to parse saved rolling light custom name", exception);
+            }
+        }
+        if (tag.contains("CustomNameVisible", Tag.TAG_BYTE)) {
+            this.setCustomNameVisible(tag.getBoolean("CustomNameVisible"));
+        }
     }
 
     public void stopFollowing() {
