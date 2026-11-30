@@ -46,8 +46,9 @@ import java.util.UUID;
 public class RollingLightEntity extends Entity implements MenuProvider {
     private static final double GRAVITY = 0.08D;
     private static final double TERMINAL_VELOCITY = 3.9D;
-    /** A plain Entity has no LivingEntity step-up, so one-block ledges need an explicit check. */
-    private static final double STEP_HEIGHT = 1.0D;
+    /** A plain Entity has no LivingEntity step-up, so small ledges need an explicit check. */
+    private static final double MAX_STEP_HEIGHT = 1.0D;
+    private static final double STEP_PROBE = 0.05D;
     /** A cube must be buried this many ticks before it counts as genuinely stuck. */
     private static final int STUCK_RESCUE_TICKS = 20;
 
@@ -256,8 +257,8 @@ public class RollingLightEntity extends Entity implements MenuProvider {
     }
 
     /**
-     * Steps onto a one-block ledge when collision mode is enabled. The raised position and the
-     * raised forward position must both be free, so a two-block wall is never climbed.
+     * Finds the smallest lift that clears the obstacle, up to one block. The raised position and
+     * the raised forward position must both be free, so tall walls are still never climbed.
      */
     private void tryStepOverLedge(Vec3 motion) {
         double dx = motion.x;
@@ -272,11 +273,14 @@ public class RollingLightEntity extends Entity implements MenuProvider {
             return;
         }
 
-        boolean headroom = this.level().noCollision(box.move(0.0D, STEP_HEIGHT, 0.0D));
-        boolean landing = this.level().noCollision(
-                box.move(dx, STEP_HEIGHT, dz));
-        if (headroom && landing) {
-            this.setPos(this.getX(), this.getY() + STEP_HEIGHT, this.getZ());
+        for (int i = 1; i * STEP_PROBE <= MAX_STEP_HEIGHT + 1.0E-6D; i++) {
+            double height = Math.min(MAX_STEP_HEIGHT, i * STEP_PROBE);
+            boolean headroom = this.level().noCollision(box.move(0.0D, height, 0.0D));
+            boolean landing = this.level().noCollision(box.move(dx, height, dz));
+            if (headroom && landing) {
+                this.setPos(this.getX(), this.getY() + height, this.getZ());
+                return;
+            }
         }
     }
 
