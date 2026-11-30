@@ -34,8 +34,9 @@ public class SettingsScreen extends Screen {
     private static final int HEADING_HEIGHT = 22;
     private static final int ROW_HEIGHT = 42;
     private static final int TOP = 34;
-    private static final int BOTTOM = 36;
     private static final int FOOTER_MARGIN = 26;
+    /** Rows must end at least this far above the screen bottom, leaving a gap before the footer. */
+    private static final int BOTTOM = FOOTER_MARGIN + 4;
     private static final int FOOTER_HEIGHT = 20;
 
     private final Screen parent;
@@ -151,6 +152,7 @@ public class SettingsScreen extends Screen {
             addRenderableWidget(widget);
             tip(widget, row.label, row.description);
         }
+        updateRowVisibility();
 
         int footerY = height - FOOTER_MARGIN;
         this.saveButton = Button.builder(
@@ -170,6 +172,25 @@ public class SettingsScreen extends Screen {
                 .pos(left + CONTENT_WIDTH - 100, footerY).size(100, FOOTER_HEIGHT).build();
         addRenderableWidget(this.doneButton);
         tip(this.doneButton, Component.translatable("gui.movinglightblock.tooltip.done"));
+    }
+
+    private int contentBottom() {
+        return height - BOTTOM;
+    }
+
+    private static int rowHeight(Row row) {
+        return row.kind == Kind.HEADING ? HEADING_HEIGHT : ROW_HEIGHT;
+    }
+
+    /** Hide controls that are not fully inside the scrolling viewport. */
+    private void updateRowVisibility() {
+        int bottom = contentBottom();
+        for (Row row : rows) {
+            boolean visible = row.baseY >= TOP && row.baseY + rowHeight(row) <= bottom;
+            if (row.widget != null) {
+                row.widget.visible = visible;
+            }
+        }
     }
 
     private Component toggleLabel(String key) {
@@ -270,6 +291,7 @@ public class SettingsScreen extends Screen {
                 row.widget.setY(row.widget.getY() + delta);
             }
         }
+        updateRowVisibility();
         return true;
     }
 
@@ -283,11 +305,13 @@ public class SettingsScreen extends Screen {
         // Screen.render() already paints the background. Drawing our text after it keeps
         // the background pass from ending up on top of the labels.
         super.render(guiGraphics, mouseX, mouseY, partialTick);
+        int bottom = contentBottom();
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
 
         int left = (width - CONTENT_WIDTH) / 2;
         for (Row row : rows) {
-            if (row.baseY < TOP - HEADING_HEIGHT || row.baseY > height - BOTTOM) {
+            int rowHeight = rowHeight(row);
+            if (row.baseY < TOP || row.baseY + rowHeight > bottom) {
                 continue;
             }
             if (row.kind == Kind.HEADING) {
@@ -304,7 +328,7 @@ public class SettingsScreen extends Screen {
 
         if (maxScroll > 0) {
             int barX = left + CONTENT_WIDTH - 4;
-            int barHeight = height - TOP - BOTTOM;
+            int barHeight = bottom - TOP;
             int thumb = Math.max(18, barHeight * barHeight / (maxScroll + barHeight));
             int thumbY = TOP + (barHeight - thumb) * scroll / maxScroll;
             guiGraphics.fill(barX, TOP, barX + 2, TOP + barHeight, 0x33000000);
@@ -327,7 +351,8 @@ public class SettingsScreen extends Screen {
         }
 
         for (GuiEventListener listener : this.children()) {
-            if (listener instanceof AbstractWidget widget && widget.active && widget.isHovered()) {
+            if (listener instanceof AbstractWidget widget && widget.active && widget.visible
+                    && widget.isHovered()) {
                 List<Component> lines = this.tooltips.get(widget);
                 if (lines != null) {
                     showTooltip(lines);
