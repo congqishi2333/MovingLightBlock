@@ -3,8 +3,11 @@ package com.congqishi.movinglightblock.client;
 import com.congqishi.movinglightblock.entity.RollingLightEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -74,6 +77,14 @@ public final class GeckoCubeRenderer {
             if (FAILED.add(modelId)) {
                 LOGGER.error("Unable to render GeckoLib model '{}'; skipping it until reload",
                         modelId, exception);
+                Component message = Component.translatable(
+                        "message.movinglightblock.model_broken",
+                        GeckoModelManager.displayName(modelId), modelId)
+                        .withStyle(ChatFormatting.RED);
+                var player = Minecraft.getInstance().player;
+                if (player != null) {
+                    player.sendSystemMessage(message);
+                }
             }
         } finally {
             poseStack.popPose();

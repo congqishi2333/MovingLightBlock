@@ -26,6 +26,7 @@
   "message.movinglightblock.retracted": "Moving light picked up",
   "message.movinglightblock.not_owner": "This light belongs to another player",
   "message.movinglightblock.module_locked": "Items are still stored inside. Remove them before changing the module.",
+  "message.movinglightblock.model_broken": "Model \"%s\" is broken and was skipped. Check files under config/movinglightblock/models/gecko/%s/.",
   "tooltip.movinglightblock.summon.1": "Right-click to summon a cube that follows you",
   "tooltip.movinglightblock.summon.2": "Only one per player; contents stay inside the item when picked up",
   "tooltip.movinglightblock.summon.3": "Put torches in its GUI to add light, up to 15",

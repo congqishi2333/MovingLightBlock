@@ -26,6 +26,7 @@
   "message.movinglightblock.retracted": "已收回跟随光明方块",
   "message.movinglightblock.not_owner": "这个光明方块属于其他玩家",
   "message.movinglightblock.module_locked": "当前存有物品，请取出后再进行更换",
+  "message.movinglightblock.model_broken": "模型「%s」已损坏，已跳过显示。请检查 config/movinglightblock/models/gecko/%s/ 里的模型文件。",
   "tooltip.movinglightblock.summon.1": "右键放置一个会跟随你的发光方块",
   "tooltip.movinglightblock.summon.2": "每个玩家同时只能有一个；收回后内容留在物品内部",
   "tooltip.movinglightblock.summon.3": "界面里放入火把可提升亮度，最高 15",
