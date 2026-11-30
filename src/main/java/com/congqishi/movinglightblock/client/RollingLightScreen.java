@@ -213,8 +213,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        GuiText.drawHeading(guiGraphics, this.font, this.title,
-                this.titleLabelX, this.titleLabelY, 0x404040, false);
+        // The artwork has no spare room for a title; drawing it here overlaps the preview.
     }
 
     @Override
