@@ -27,6 +27,7 @@
   "gui.movinglightblock.sound_clear": "Clear",
   "message.movinglightblock.sound_saved": "Sound settings saved",
   "message.movinglightblock.sound_picker_failed": "Could not open the file picker",
+  "message.movinglightblock.sound_no_files": "No .ogg files found. Put them in config/movinglightblock/sounds/ first.",
   "message.movinglightblock.retracted": "Moving light picked up",
   "message.movinglightblock.not_owner": "This light belongs to another player",
   "message.movinglightblock.module_locked": "Items are still stored inside. Remove them before changing the module.",

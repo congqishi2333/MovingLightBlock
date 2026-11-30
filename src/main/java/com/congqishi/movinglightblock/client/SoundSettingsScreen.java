@@ -133,6 +133,11 @@ public class SoundSettingsScreen extends Screen {
                         working.entry(phase).file = name;
                         fileTip(files.get(phase), name);
                     });
+                } else if (!SoundSettings.hasSoundFiles()) {
+                    // The player opened an empty folder and closed it again: tell them where
+                    // sounds must go instead of silently keeping the old setting.
+                    Minecraft.getInstance().execute(() ->
+                            message("message.movinglightblock.sound_no_files"));
                 }
             } catch (Exception ignored) {
                 Minecraft.getInstance().execute(() ->

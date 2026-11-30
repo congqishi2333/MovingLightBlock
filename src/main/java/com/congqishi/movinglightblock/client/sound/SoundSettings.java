@@ -44,6 +44,19 @@ public final class SoundSettings {
         return DIR;
     }
 
+    /** Whether the sounds folder currently holds any usable .ogg file. */
+    public static boolean hasSoundFiles() {
+        if (!Files.isDirectory(DIR)) {
+            return false;
+        }
+        try (var stream = Files.list(DIR)) {
+            return stream.anyMatch(path -> Files.isRegularFile(path)
+                    && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogg"));
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
     private static volatile SoundSettings instance;
 
     public Entry summon = new Entry();
