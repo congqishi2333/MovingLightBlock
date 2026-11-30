@@ -191,9 +191,10 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         pose.pushPose();
         pose.translate(centerX, centerY, 50.0F);
         pose.scale(40.0F, 40.0F, -40.0F);
-        pose.translate(0.0F, -0.5F, 0.0F);
+        // Rotate around the cube centre; centring must happen after the pose rotation.
         pose.mulPose(new Quaternionf().rotationY(this.lookYaw));
         pose.mulPose(new Quaternionf().rotationX(this.lookPitch));
+        pose.translate(0.0F, -0.5F, 0.0F);
 
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
