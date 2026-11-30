@@ -2,6 +2,7 @@ package com.congqishi.movinglightblock;
 
 import com.congqishi.movinglightblock.entity.RollingLightEntity;
 import com.congqishi.movinglightblock.menu.RollingLightMenu;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -103,6 +104,13 @@ public final class FollowLightItem extends Item {
             }
             entity.loadNameFrom(stored);
             stack.remove(ModDataComponents.STORED_ITEMS.get());
+        }
+
+        // An anvil-renamed summon item names the cube directly. This takes priority over
+        // the name saved from a previously retracted cube.
+        Component itemName = stack.get(DataComponents.CUSTOM_NAME);
+        if (itemName != null) {
+            entity.setCustomName(itemName);
         }
         entity.setPos(LightFollower.findSpawnPos(level, (ServerPlayer) player));
         entity.setOwner(player.getUUID());
