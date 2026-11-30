@@ -225,12 +225,9 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         for (int i = 0; i < icons.length; i++) {
             if (hit(localX, localY, pos[i * 2], pos[i * 2 + 1])) {
                 if ("sound".equals(icons[i])) {
-                    showTooltip(List.of(
-                            Component.translatable("gui.movinglightblock.tooltip.sound"),
-                            Component.translatable("gui.movinglightblock.tooltip.sound.desc"),
-                            Component.translatable(SoundSettings.get().muted
-                                    ? "gui.movinglightblock.tooltip.sound.muted"
-                                    : "gui.movinglightblock.tooltip.sound.unmuted")));
+                    showTooltip(List.of(Component.translatable(SoundSettings.get().muted
+                            ? "gui.movinglightblock.tooltip.sound.off"
+                            : "gui.movinglightblock.tooltip.sound.on")));
                 } else {
                     showTooltip(List.of(
                             Component.translatable("gui.movinglightblock.tooltip." + icons[i]),
