@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,6 +41,14 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
             {9, 64, 25, 63, 43, 64}  // storage
     };
     private static final int BUTTON_SIZE = 16;
+    private static final float BASE_YAW = 0.7F;
+    private static final float BASE_PITCH = -0.35F;
+    private static final float LOOK_YAW_RANGE = 0.35F;
+    private static final float LOOK_PITCH_RANGE = 0.18F;
+    private static final float LOOK_SMOOTHING = 0.25F;
+
+    private float lookYaw = BASE_YAW;
+    private float lookPitch = BASE_PITCH;
 
     public RollingLightScreen(RollingLightMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -139,7 +148,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         drawMuteIcon(guiGraphics);
         menu.updateSpecialSlots();
         drawProgress(guiGraphics);
-        renderModel(guiGraphics, partialTick);
+        renderModel(guiGraphics, partialTick, mouseX, mouseY);
 
         pose.popPose();
     }
@@ -159,7 +168,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
     }
 
     /** Draws the tracked cube itself inside the black preview square of the artwork. */
-    private void renderModel(GuiGraphics guiGraphics, float partialTick) {
+    private void renderModel(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         RollingLightEntity entity = menu.getEntity();
         if (entity == null || entity.isRemoved()) {
             return;
@@ -169,13 +178,22 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         float centerX = crafting ? 32.0F : 34.0F;
         float centerY = crafting ? 32.0F : 33.0F;
 
+        int localX = mouseX - this.leftPos;
+        int localY = mouseY - this.topPos;
+        float lookX = Mth.clamp((localX - centerX) / 16.0F, -1.0F, 1.0F);
+        float lookY = Mth.clamp((localY - centerY) / 16.0F, -1.0F, 1.0F);
+        this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw,
+                BASE_YAW + lookX * LOOK_YAW_RANGE);
+        this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch,
+                BASE_PITCH + lookY * LOOK_PITCH_RANGE);
+
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
         pose.translate(centerX, centerY, 50.0F);
         pose.scale(40.0F, 40.0F, -40.0F);
         pose.translate(0.0F, -0.5F, 0.0F);
-        pose.mulPose(new Quaternionf().rotationY(0.7F));
-        pose.mulPose(new Quaternionf().rotationX(-0.35F));
+        pose.mulPose(new Quaternionf().rotationY(this.lookYaw));
+        pose.mulPose(new Quaternionf().rotationX(this.lookPitch));
 
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
