@@ -243,7 +243,8 @@ public class ModelSelectScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // Draw labels after Screen.render() so its background pass cannot cover them.
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 16, 0xFFFFFF);
+        GuiText.drawHeading(guiGraphics, this.font, this.title,
+                this.width / 2, 16, 0xFFFFFF, true, true);
         guiGraphics.drawCenteredString(this.font,
                 Component.translatable("gui.movinglightblock.model_hint.presets"),
                 this.width / 2, HINT_Y, 0xA0A0A8);
@@ -251,7 +252,7 @@ public class ModelSelectScreen extends Screen {
                 Component.translatable("gui.movinglightblock.model_hint.gecko"),
                 this.width / 2, HINT_Y + HINT_LINE_HEIGHT, 0xA0A0A8);
         for (int i = 0; i < headingYs.size(); i++) {
-            guiGraphics.drawString(this.font, headingTexts.get(i),
+            GuiText.drawHeading(guiGraphics, this.font, headingTexts.get(i),
                     (this.width - BUTTON_WIDTH) / 2, headingYs.get(i), 0xFFFFFF, false);
         }
         for (GuiEventListener listener : this.children()) {

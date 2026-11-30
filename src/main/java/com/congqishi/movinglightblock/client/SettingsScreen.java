@@ -446,8 +446,8 @@ public class SettingsScreen extends Screen {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int bottom = contentBottom();
         int textIndent = this.font.width("中") * TEXT_INDENT_CHARS;
-        guiGraphics.drawCenteredString(this.font, this.title,
-                this.width / 2 + textIndent, 12, 0xFFFFFF);
+        GuiText.drawHeading(guiGraphics, this.font, this.title,
+                this.width / 2 + textIndent, 12, 0xFFFFFF, true, true);
 
         int left = (width - CONTENT_WIDTH) / 2;
         for (Row row : rows) {
@@ -457,7 +457,8 @@ public class SettingsScreen extends Screen {
             }
             int textX = left + textIndent;
             if (row.kind == Kind.HEADING) {
-                guiGraphics.drawString(this.font, row.label, textX, row.baseY + 3, 0xFFFFFF, false);
+                GuiText.drawHeading(guiGraphics, this.font, row.label,
+                        textX, row.baseY + 3, 0xFFFFFF, false);
                 continue;
             }
             guiGraphics.drawString(this.font, row.label, textX, row.baseY + 2, 0xFFFFFF, false);
