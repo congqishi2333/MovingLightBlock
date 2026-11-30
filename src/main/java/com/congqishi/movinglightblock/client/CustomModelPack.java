@@ -138,6 +138,7 @@ final class CustomModelPack extends AbstractPackResources {
     }
 
     static PackSelectionConfig selection() {
-        return new PackSelectionConfig(false, Pack.Position.TOP, false);
+        // Required so GeckoLib can always resolve movinglightblock:geo/... and the textures.
+        return new PackSelectionConfig(true, Pack.Position.TOP, false);
     }
 }

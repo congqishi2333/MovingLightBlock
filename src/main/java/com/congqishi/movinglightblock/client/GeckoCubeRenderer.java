@@ -13,8 +13,13 @@ import software.bernie.geckolib.cache.texture.AutoGlowingTexture;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Draws a selected GeckoLib model in place of the vanilla rolling cube.
@@ -28,7 +33,9 @@ import java.util.Map;
  * and its children. If it does not, the whole model glows.</p>
  */
 public final class GeckoCubeRenderer {
+    private static final Logger LOGGER = LoggerFactory.getLogger(GeckoCubeRenderer.class);
     private static final Map<String, Entry> CACHE = new HashMap<>();
+    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     private GeckoCubeRenderer() {
     }
@@ -41,6 +48,7 @@ public final class GeckoCubeRenderer {
 
     public static void invalidate() {
         CACHE.clear();
+        FAILED.clear();
     }
 
     public static void render(String modelId, RollingLightEntity entity, PoseStack poseStack,
@@ -55,12 +63,21 @@ public final class GeckoCubeRenderer {
         // EntityRenderer has already moved us to the entity's feet. Roll around the cube centre,
         // then let GeckoLib's preRender add its own half-block model offset.
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.5D, 0.0D);
-        poseStack.mulPose(rotation);
-        poseStack.translate(0.0D, -0.5D, 0.0D);
-        entry.renderer.render(poseStack, entry.animatable, bufferSource,
-                (RenderType) null, (VertexConsumer) null, light, partialTick);
-        poseStack.popPose();
+        try {
+            poseStack.translate(0.0D, 0.5D, 0.0D);
+            poseStack.mulPose(rotation);
+            poseStack.translate(0.0D, -0.5D, 0.0D);
+            entry.renderer.render(poseStack, entry.animatable, bufferSource,
+                    (RenderType) null, (VertexConsumer) null, light, partialTick);
+        } catch (RuntimeException exception) {
+            // A broken external model must not take down the whole renderer.
+            if (FAILED.add(modelId)) {
+                LOGGER.error("Unable to render GeckoLib model '{}'; skipping it until reload",
+                        modelId, exception);
+            }
+        } finally {
+            poseStack.popPose();
+        }
     }
 
     private static final class Entry {

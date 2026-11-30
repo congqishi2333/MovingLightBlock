@@ -183,7 +183,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         // Preview centre means straight ahead, just like the vanilla inventory model.
         float targetYaw = -(float) Math.atan2(dx, LOOK_RADIUS);
         float targetPitch = Mth.clamp(
-                -(float) Math.atan2(dy, LOOK_RADIUS),
+                (float) Math.atan2(dy, LOOK_RADIUS),
                 -MAX_PITCH, MAX_PITCH);
         this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw, targetYaw);
         this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch, targetPitch);
