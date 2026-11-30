@@ -76,6 +76,10 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
             }
         }
 
+        // EntityRenderer handles custom-name nameplates, including the vanilla "show while
+        // the crosshair targets it" rule. Our render override must call it explicitly.
+        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+
         Quaternionf rotation = updateRotation(entity, partialTick);
 
         // Use the real light at the cube's position. Rendering with a fixed full-bright value

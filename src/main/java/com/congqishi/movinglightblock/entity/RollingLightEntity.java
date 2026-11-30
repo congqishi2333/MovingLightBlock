@@ -3,6 +3,7 @@ package com.congqishi.movinglightblock.entity;
 import com.congqishi.movinglightblock.Config;
 import com.congqishi.movinglightblock.menu.RollingLightMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +24,8 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
@@ -362,13 +365,19 @@ public class RollingLightEntity extends Entity implements MenuProvider {
             player.displayClientMessage(Component.translatable("message.movinglightblock.not_owner"), true);
             return InteractionResult.CONSUME;
         }
+
+        // A plain Entity never receives NameTagItem.interactLivingEntity, so copy the
+        // vanilla name-tag handling here. The custom name is synced and saved by Entity.
+        ItemStack held = player.getItemInHand(hand);
+        Component customName = held.get(DataComponents.CUSTOM_NAME);
+        if (held.is(Items.NAME_TAG) && customName != null) {
+            this.setCustomName(customName);
+            held.shrink(1);
+            return InteractionResult.CONSUME;
+        }
+
         serverPlayer.openMenu(this, buffer -> buffer.writeVarInt(this.getId()));
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("entity.movinglightblock.rolling_light");
     }
 
     @Override
