@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving Light Block - UI 布局预览</title>
+<style>
+  :root {
+    --panel: #17171f;
+    --panel-2: #20202a;
+    --line: #3a3a46;
+    --text: #f5f5f5;
+    --muted: #a0a0a8;
+    --gold: #d8a24a;
+    --bad: #ff5a5a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0d0d12;
+    color: var(--text);
+    font: 14px/1.4 "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #121219;
+  }
+  header h1 { margin: 0 0 4px; font-size: 18px; }
+  header p { margin: 0; color: var(--muted); }
+  main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+    padding: 16px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--gold);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 72px;
+    gap: 6px 10px;
+    align-items: center;
+  }
+  label { color: var(--muted); }
+  input[type="number"], select {
+    width: 100%;
+    background: #0e0e14;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 4px 6px;
+    font: inherit;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  button {
+    background: #3a3a46;
+    color: var(--text);
+    border: 1px solid #555563;
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font: inherit;
+  }
+  button:hover { background: #4a4a58; }
+  .stage-wrap {
+    overflow: auto;
+    background: #08080c;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 420px;
+  }
+  .screen {
+    position: relative;
+    background: linear-gradient(135deg, #2b2b3a, #191922);
+    border: 2px solid #000;
+    box-shadow: 0 0 0 1px #555, 0 12px 30px #0008;
+    overflow: hidden;
+    image-rendering: pixelated;
+  }
+  .ui-text {
+    position: absolute;
+    color: var(--text);
+    white-space: nowrap;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .ui-center { width: 100%; text-align: center; }
+  .ui-muted { color: var(--muted); }
+  .ui-gold { color: var(--gold); }
+  .ui-button {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #6f6f7e;
+    border: 2px solid;
+    border-color: #9a9aa8 #4a4a58 #4a4a58 #9a9aa8;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+    font-size: 12px;
+    overflow: hidden;
+  }
+  .ui-button:hover { background: #828294; }
+  .overflow {
+    outline: 2px solid var(--bad);
+    box-shadow: 0 0 0 2px #ff5a5a55;
+  }
+  .footer-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #3a3a42;
+  }
+  .stats {
+    margin-top: 12px;
+    font-family: Consolas, monospace;
+    color: #cfd6ff;
+    white-space: pre-wrap;
+  }
+  .warn {
+    margin-top: 8px;
+    color: var(--bad);
+    white-space: pre-wrap;
+  }
+  .hint {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moving Light Block - UI 布局预览</h1>
+  <p>这里只使用游戏内 GUI 尺寸（Screen.width / height）计算布局，不用浏览器窗口尺寸。</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>尺寸来源</h2>
+    <div class="grid">
+      <label for="monitorW">显示器宽（仅辅助）</label><input id="monitorW" type="number" value="1920" min="1">
+      <label for="monitorH">显示器高（仅辅助）</label><input id="monitorH" type="number" value="1080" min="1">
+      <label for="scale">GUI Scale</label>
+      <select id="scale">
+        <option value="0">自动</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+    <div class="row"><button id="applyScale">按显示器/GUI Scale 估算游戏 GUI 尺寸</button></div>
+
+    <h2 style="margin-top:18px">游戏内 GUI 尺寸</h2>
+    <div class="grid">
+      <label for="guiWidth">Screen.width</label><input id="guiWidth" type="number" value="640" min="1">
+      <label for="guiHeight">Screen.height</label><input id="guiHeight" type="number" value="360" min="1">
+      <label for="modelCount">模型数量</label><input id="modelCount" type="number" value="12" min="0">
+      <label for="geckoCount">其中 Gecko 模型</label><input id="geckoCount" type="number" value="2" min="0">
+    </div>
+
+    <h2 style="margin-top:18px">布局参数</h2>
+    <div class="grid">
+      <label for="topY">topY</label><input id="topY" type="number" value="56">
+      <label for="minTopY">minTopY</label><input id="minTopY" type="number" value="40">
+      <label for="rowHeight">rowHeight（步进）</label><input id="rowHeight" type="number" value="24">
+      <label for="headingHeight">headingHeight</label><input id="headingHeight" type="number" value="16">
+      <label for="buttonWidth">buttonWidth</label><input id="buttonWidth" type="number" value="220">
+      <label for="buttonHeight">buttonHeight</label><input id="buttonHeight" type="number" value="20">
+      <label for="pageButtonsOffset">pageButtonsOffset</label><input id="pageButtonsOffset" type="number" value="50">
+      <label for="doneOffset">doneOffset</label><input id="doneOffset" type="number" value="26">
+      <label for="contentGap">contentGap</label><input id="contentGap" type="number" value="8">
+    </div>
+
+    <div class="row">
+      <button id="prevPage">上一页</button>
+      <button id="nextPage">下一页</button>
+      <button id="presetNormal">标准 640x360</button>
+      <button id="presetShort">矮屏 427x160</button>
+    </div>
+    <div class="row">
+      <button id="copyJson">复制 JSON</button>
+      <button id="downloadJson">下载 ui-preview.json</button>
+      <button id="reset">恢复默认</button>
+    </div>
+    <div class="hint">参数改完会立刻重画。红色描边代表超出游戏内屏幕。</div>
+  </section>
+
+  <section>
+    <div class="stage-wrap">
+      <div id="screen" class="screen"></div>
+      <div id="stats" class="stats"></div>
+      <div id="warn" class="warn"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const defaults = {
+  monitorW: 1920, monitorH: 1080, scale: '0',
+  guiWidth: 640, guiHeight: 360,
+  modelCount: 12, geckoCount: 2,
+  topY: 56, minTopY: 40, rowHeight: 24, headingHeight: 16,
+  buttonWidth: 220, buttonHeight: 20,
+  pageButtonsOffset: 50, doneOffset: 26, contentGap: 8
+};
+const numberIds = Object.keys(defaults).filter(k => k !== 'scale');
+let page = 0;
+let current = null;
+
+function $(id) { return document.getElementById(id); }
+
+function readState() {
+  const s = {};
+  for (const id of numberIds) {
+    const v = Number($(id).value);
+    s[id] = Number.isFinite(v) ? v : defaults[id];
+  }
+  s.scale = $('scale').value;
+  s.guiWidth = Math.max(1, Math.floor(s.guiWidth));
+  s.guiHeight = Math.max(1, Math.floor(s.guiHeight));
+  s.modelCount = Math.max(0, Math.floor(s.modelCount));
+  s.geckoCount = Math.max(0, Math.min(s.geckoCount, s.modelCount));
+  s.rowHeight = Math.max(1, s.rowHeight);
+  s.buttonHeight = Math.max(1, Math.min(s.buttonHeight, s.rowHeight));
+  return s;
+}
+
+function measure(s, size, pageIndex, topYEff, showHeadings) {
+  const pages = Math.max(1, Math.ceil(s.modelCount / size));
+  const safePage = Math.max(0, Math.min(pageIndex, pages - 1));
+  const from = Math.min(safePage * size, s.modelCount);
+  const count = Math.min(size, s.modelCount - from);
+  const items = [];
+  const rowGap = s.rowHeight - s.buttonHeight;
+  let y = topYEff;
+  let presetsHeading = false;
+  let geckoHeading = false;
+
+  for (let i = 0; i < count; i++) {
+    const idx = from + i;
+    let heading = null;
+    let headingY = -1;
+    if (showHeadings) {
+      if (idx === 0) {
+        heading = '默认';
+        headingY = y;
+        y += s.headingHeight;
+      } else if (idx >= s.modelCount - s.geckoCount) {
+        if (!geckoHeading) {
+          heading = 'GeckoLib 模型';
+          headingY = y;
+          y += s.headingHeight;
+          geckoHeading = true;
+        }
+      } else if (!presetsHeading) {
+        heading = '预设模型';
+        headingY = y;
+        y += s.headingHeight;
+        presetsHeading = true;
+      }
+    }
+    items.push({ index: idx, label: '模型 ' + (idx + 1), buttonY: y, heading, headingY });
+    y += s.rowHeight;
+  }
+  return { pages, from, count, items, lastBottom: y - rowGap };
+}
+
+function compute(s) {
+  const contentBottom = s.guiHeight - s.pageButtonsOffset - s.contentGap;
+  const topYEff = Math.min(s.topY, Math.max(s.minTopY, contentBottom - s.rowHeight));
+  const showHeadings = contentBottom - topYEff >= s.headingHeight + s.buttonHeight;
+  let candidate = Math.max(1, Math.floor((contentBottom - topYEff) / s.rowHeight));
+  let layout = measure(s, candidate, page, topYEff, showHeadings);
+  while (layout.lastBottom > contentBottom && candidate > 1) {
+    candidate--;
+    layout = measure(s, candidate, page, topYEff, showHeadings);
+  }
+  const perPage = candidate;
+  page = Math.max(0, Math.min(page, layout.pages - 1));
+  layout = measure(s, perPage, page, topYEff, showHeadings);
+  return { s, contentBottom, topYEff, showHeadings, perPage, layout };
+}
+
+function addText(screen, text, x, y, cls) {
+  const el = document.createElement('div');
+  el.className = 'ui-text ' + (cls || '');
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  screen.appendChild(el);
+  return el;
+}
+
+function addButton(screen, text, x, y, w, h, warn, pageIndex) {
+  const el = document.createElement('div');
+  el.className = 'ui-button';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.style.width = w + 'px';
+  el.style.height = h + 'px';
+  if (y < 0 || y + h > screen.clientHeight) {
+    el.classList.add('overflow');
+    warn.push('按钮超出屏幕：' + text + ' y=' + y + ', bottom=' + (y + h));
+  }
+  if (pageIndex !== undefined) {
+    el.addEventListener('click', () => { page = pageIndex; draw(); });
+  }
+  screen.appendChild(el);
+  return el;
+}
+
+function draw() {
+  const s = readState();
+  current = compute(s);
+  const { contentBottom, topYEff, showHeadings, perPage, layout } = current;
+  const warn = [];
+  const screen = $('screen');
+  screen.innerHTML = '';
+  screen.style.width = s.guiWidth + 'px';
+  screen.style.height = s.guiHeight + 'px';
+
+  addText(screen, '更换模型', 0, 16, 'ui-center');
+  addText(screen, '预设 / GeckoLib 模型预览', 0, 30, 'ui-center ui-muted');
+
+  const x = Math.floor((s.guiWidth - s.buttonWidth) / 2);
+  for (const item of layout.items) {
+    if (item.heading) {
+      const h = addText(screen, item.heading, x, item.headingY, 'ui-gold');
+      if (item.headingY + s.headingHeight > s.guiHeight) {
+        h.classList.add('overflow');
+        warn.push('分组标题超出屏幕：' + item.heading);
+      }
+    }
+    addButton(screen, item.label, x, item.buttonY, s.buttonWidth, s.buttonHeight, warn);
+  }
+
+  const pageY = s.guiHeight - s.pageButtonsOffset;
+  const doneY = s.guiHeight - s.doneOffset;
+  const line = document.createElement('div');
+  line.className = 'footer-line';
+  line.style.top = pageY + 'px';
+  screen.appendChild(line);
+
+  const smallW = 60;
+  const gap = 8;
+  const total = smallW * 3 + gap * 2;
+  const startX = Math.floor((s.guiWidth - total) / 2);
+  addButton(screen, '<', startX, pageY, smallW, s.buttonHeight, warn,
+      Math.max(0, page - 1));
+  addButton(screen, (page + 1) + '/' + layout.pages, startX + smallW + gap,
+      pageY, smallW, s.buttonHeight, warn);
+  addButton(screen, '>', startX + (smallW + gap) * 2, pageY,
+      smallW, s.buttonHeight, warn, Math.min(layout.pages - 1, page + 1));
+  addButton(screen, '完成', Math.floor((s.guiWidth - 100) / 2), doneY,
+      100, s.buttonHeight, warn);
+
+  $('stats').textContent =
+      'Screen: ' + s.guiWidth + ' x ' + s.guiHeight + '\n' +
+      'contentBottom=' + contentBottom +
+      '  topY=' + topYEff +
+      '  showHeadings=' + showHeadings + '\n' +
+      'perPage=' + perPage +
+      '  pages=' + layout.pages +
+      '  page=' + (page + 1) + '\n' +
+      'lastBottom=' + layout.lastBottom +
+      '  margin=' + (s.guiHeight - layout.lastBottom);
+
+  $('warn').textContent = warn.length ? ('越界：\n' + warn.join('\n')) : '没有越界。';
+}
+
+function configJson() {
+  const s = readState();
+  return JSON.stringify({
+    topY: s.topY,
+    minTopY: s.minTopY,
+    rowHeight: s.rowHeight,
+    headingHeight: s.headingHeight,
+    buttonWidth: s.buttonWidth,
+    buttonHeight: s.buttonHeight,
+    pageButtonsOffset: s.pageButtonsOffset,
+    doneOffset: s.doneOffset,
+    contentGap: s.contentGap
+  }, null, 2);
+}
+
+for (const id of numberIds) {
+  $(id).addEventListener('input', () => { page = 0; draw(); });
+}
+$('scale').addEventListener('change', draw);
+
+$('applyScale').addEventListener('click', () => {
+  const s = readState();
+  let scale = Number(s.scale);
+  if (scale === 0) {
+    scale = Math.max(1, Math.min(Math.floor(s.monitorW / 320), Math.floor(s.monitorH / 240)));
+  }
+  $('guiWidth').value = Math.ceil(s.monitorW / scale);
+  $('guiHeight').value = Math.ceil(s.monitorH / scale);
+  page = 0;
+  draw();
+});
+
+$('prevPage').addEventListener('click', () => { page = Math.max(0, page - 1); draw(); });
+$('nextPage').addEventListener('click', () => {
+  page = Math.min((current ? current.layout.pages : 1) - 1, page + 1);
+  draw();
+});
+$('presetNormal').addEventListener('click', () => {
+  $('guiWidth').value = 640;
+  $('guiHeight').value = 360;
+  page = 0;
+  draw();
+});
+$('presetShort').addEventListener('click', () => {
+  $('guiWidth').value = 427;
+  $('guiHeight').value = 160;
+  page = 0;
+  draw();
+});
+$('reset').addEventListener('click', () => {
+  for (const id of numberIds) $(id).value = defaults[id];
+  $('scale').value = defaults.scale;
+  page = 0;
+  draw();
+});
+$('copyJson').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(configJson()); }
+  catch (e) { alert('复制失败，请手动从下载文件查看。'); }
+});
+$('downloadJson').addEventListener('click', () => {
+  const blob = new Blob([configJson()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ui-preview.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+draw();
+</script>
+</body>
+</html>
