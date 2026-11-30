@@ -45,7 +45,6 @@ public class SettingsScreen extends Screen {
     private final Map<String, Object> originals = new HashMap<>();
     private final Map<AbstractWidget, List<Component>> tooltips = new HashMap<>();
     private Button saveButton;
-    private Button previewButton;
     private Button doneButton;
     private int scroll;
     private int maxScroll;
@@ -160,13 +159,6 @@ public class SettingsScreen extends Screen {
                 .pos(left, footerY).size(120, FOOTER_HEIGHT).build();
         addRenderableWidget(this.saveButton);
         tip(this.saveButton, Component.translatable("gui.movinglightblock.tooltip.settings_save.desc"));
-
-        this.previewButton = Button.builder(
-                        Component.translatable("gui.movinglightblock.ui_preview.open"),
-                        button -> Minecraft.getInstance().setScreen(new UiPreviewScreen(this)))
-                .pos(left + 128, footerY).size(100, FOOTER_HEIGHT).build();
-        addRenderableWidget(this.previewButton);
-        tip(this.previewButton, Component.translatable("gui.movinglightblock.ui_preview.open.desc"));
 
         this.doneButton = Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .pos(left + CONTENT_WIDTH - 100, footerY).size(100, FOOTER_HEIGHT).build();
@@ -342,9 +334,6 @@ public class SettingsScreen extends Screen {
         guiGraphics.fill(0, footerY, this.width, footerY + 1, 0xFF3A3A42);
         if (this.saveButton != null) {
             this.saveButton.render(guiGraphics, mouseX, mouseY, partialTick);
-        }
-        if (this.previewButton != null) {
-            this.previewButton.render(guiGraphics, mouseX, mouseY, partialTick);
         }
         if (this.doneButton != null) {
             this.doneButton.render(guiGraphics, mouseX, mouseY, partialTick);
