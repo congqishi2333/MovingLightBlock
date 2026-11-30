@@ -43,8 +43,8 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
     private static final int BUTTON_SIZE = 16;
     private static final float BASE_YAW = 0.7F;
     private static final float BASE_PITCH = 0.35F;
-    private static final float LOOK_YAW_RANGE = 0.35F;
-    private static final float LOOK_PITCH_RANGE = 0.18F;
+    private static final float LOOK_RADIUS = 32.0F;
+    private static final float MAX_PITCH = 80.0F * Mth.DEG_TO_RAD;
     private static final float LOOK_SMOOTHING = 0.25F;
 
     private float lookYaw = BASE_YAW;
@@ -180,12 +180,14 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
 
         int localX = mouseX - this.leftPos;
         int localY = mouseY - this.topPos;
-        float lookX = Mth.clamp((localX - centerX) / 16.0F, -1.0F, 1.0F);
-        float lookY = Mth.clamp((localY - centerY) / 16.0F, -1.0F, 1.0F);
-        this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw,
-                BASE_YAW - lookX * LOOK_YAW_RANGE);
-        this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch,
-                BASE_PITCH + lookY * LOOK_PITCH_RANGE);
+        float dx = localX - centerX;
+        float dy = localY - centerY;
+        float targetYaw = BASE_YAW - (float) Math.atan2(dx, LOOK_RADIUS);
+        float targetPitch = Mth.clamp(
+                BASE_PITCH + (float) Math.atan2(dy, LOOK_RADIUS),
+                -MAX_PITCH, MAX_PITCH);
+        this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw, targetYaw);
+        this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch, targetPitch);
 
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
