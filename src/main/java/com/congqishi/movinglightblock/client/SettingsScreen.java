@@ -44,6 +44,7 @@ public class SettingsScreen extends Screen {
     private static final int FOOTER_HEIGHT = 20;
     private static final int FILE_BUTTON_WIDTH = 116;
     private static final int CLEAR_BUTTON_WIDTH = 44;
+    private static final int TEXT_INDENT_CHARS = 3;
 
     private final Screen parent;
     private final List<Row> rows = new ArrayList<>();
@@ -444,7 +445,9 @@ public class SettingsScreen extends Screen {
         // the background pass from ending up on top of the labels.
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int bottom = contentBottom();
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
+        int textIndent = this.font.width("中") * TEXT_INDENT_CHARS;
+        guiGraphics.drawCenteredString(this.font, this.title,
+                this.width / 2 + textIndent, 12, 0xFFFFFF);
 
         int left = (width - CONTENT_WIDTH) / 2;
         for (Row row : rows) {
@@ -452,11 +455,12 @@ public class SettingsScreen extends Screen {
             if (row.baseY < TOP || row.baseY + rowHeight > bottom) {
                 continue;
             }
+            int textX = left + textIndent;
             if (row.kind == Kind.HEADING) {
-                guiGraphics.drawString(this.font, row.label, left, row.baseY + 3, 0xFFD8A24A, false);
+                guiGraphics.drawString(this.font, row.label, textX, row.baseY + 3, 0xFFFFFF, false);
                 continue;
             }
-            guiGraphics.drawString(this.font, row.label, left, row.baseY + 2, 0xFFFFFF, false);
+            guiGraphics.drawString(this.font, row.label, textX, row.baseY + 2, 0xFFFFFF, false);
         }
 
         if (maxScroll > 0) {

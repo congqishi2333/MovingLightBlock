@@ -23,8 +23,10 @@ public class ModelSelectScreen extends Screen {
     private static final int HEADING_HEIGHT = 16;
 
     /** All positions below are in GUI-scaled pixels, the same unit as {@link Screen#height}. */
-    private static final int TOP_Y = 56;
-    private static final int MIN_TOP_Y = 40;
+    private static final int HINT_Y = 30;
+    private static final int HINT_LINE_HEIGHT = 12;
+    private static final int TOP_Y = 66;
+    private static final int MIN_TOP_Y = 52;
     private static final int PAGE_BUTTONS_Y_OFFSET = 50;
     private static final int DONE_Y_OFFSET = 26;
     private static final int CONTENT_GAP = 8;
@@ -135,14 +137,22 @@ public class ModelSelectScreen extends Screen {
             label = Component.translatable("gui.movinglightblock.model_default");
         } else if (name.startsWith(GeckoModelManager.PREFIX)) {
             String id = name.substring(GeckoModelManager.PREFIX.length());
-            label = Component.literal(GeckoModelManager.displayName(id));
+            label = Component.literal(withoutJson(GeckoModelManager.displayName(id)));
         } else {
-            label = Component.literal(name);
+            label = Component.literal(withoutJson(name));
         }
         if (name.equals(ModelManager.active())) {
             label = Component.literal("[ ").append(label).append(" ]");
         }
         return label;
+    }
+
+    /** Buttons show the preset name only, without the .json suffix. */
+    private static String withoutJson(String name) {
+        int end = name.length();
+        return end >= 5 && name.regionMatches(true, end - 5, ".json", 0, 5)
+                ? name.substring(0, end - 5)
+                : name;
     }
 
     private Layout fitLayout(int startPerPage, int contentBottom, int topY, boolean showHeadings) {
@@ -235,11 +245,14 @@ public class ModelSelectScreen extends Screen {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 16, 0xFFFFFF);
         guiGraphics.drawCenteredString(this.font,
-                Component.translatable("gui.movinglightblock.model_hint"),
-                this.width / 2, 30, 0xA0A0A8);
+                Component.translatable("gui.movinglightblock.model_hint.presets"),
+                this.width / 2, HINT_Y, 0xA0A0A8);
+        guiGraphics.drawCenteredString(this.font,
+                Component.translatable("gui.movinglightblock.model_hint.gecko"),
+                this.width / 2, HINT_Y + HINT_LINE_HEIGHT, 0xA0A0A8);
         for (int i = 0; i < headingYs.size(); i++) {
             guiGraphics.drawString(this.font, headingTexts.get(i),
-                    (this.width - BUTTON_WIDTH) / 2, headingYs.get(i), 0xFFD8A24A, false);
+                    (this.width - BUTTON_WIDTH) / 2, headingYs.get(i), 0xFFFFFF, false);
         }
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractWidget widget && widget.active && widget.isHovered()) {
