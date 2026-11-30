@@ -91,15 +91,14 @@ assets/movinglightblock/textures/block/moving_light.png
 
 游戏内 `F3 + T` 重载资源包即可生效。
 
-### 游戏内切换模型预设
+### 游戏内切换模型
 
-管理界面左下角的**换模型**按钮会打开预设列表。预设是 JSON 文件，放在：
+管理界面左下角的**换模型**按钮只提供两个选项：
 
-```text
-config/movinglightblock/models/*.json
-```
+- **默认**：原版方块模型 + 资源包 `assets/movinglightblock/rolling.json` 控制滚动。
+- **彩色面立方**：唯一内置的 GeckoLib 模型，正面红、左面蓝、上面绿。
 
-格式与 `rolling.json` 完全相同（`axis`、`freeAxis`、`euler`、`degreesPerBlock`、`speed`、`enabled`）。模组自带 `auto` / `x-axis` / `y-axis` / `z-axis` / `free-axis` / `euler` / `none` 七个预设，首次打开列表时会自动复制到该目录。你也可以直接往目录里放自己的 JSON。选择后写入 `config/movinglightblock/active_model.txt`，当前实体的滚动状态立即刷新；选「默认」则继续使用资源包里的 `rolling.json`。
+列表不再扫描 `config/movinglightblock/models/*.json`，也不会加载自定义 GeckoLib 文件夹，避免发布版本携带或读取额外模型。选择会写入 `config/movinglightblock/active_model.txt`；旧的预设名或 `glow_cube` 会自动回退到「默认」。
 
 ### 声音
 

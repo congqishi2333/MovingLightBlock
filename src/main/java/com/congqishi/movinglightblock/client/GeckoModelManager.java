@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -39,7 +40,8 @@ public final class GeckoModelManager {
     private static final Path DIR = FMLPaths.CONFIGDIR.get()
             .resolve("movinglightblock").resolve("models").resolve("gecko");
 
-    private static final String[] BUNDLED = {"glow_cube", "face_colors"};
+    /** Only this built-in GeckoLib model is exposed; user-added folders are ignored. */
+    private static final Set<String> BUNDLED = Set.of("face_colors");
 
     private static final Map<String, ModelInfo> CACHE = new LinkedHashMap<>();
 
@@ -50,14 +52,21 @@ public final class GeckoModelManager {
         return DIR;
     }
 
-    /** Re-scans our folder and returns every complete model, sorted by id. */
+    /** True only for the single GeckoLib model shipped with the mod. */
+    public static boolean isBundled(String id) {
+        return id != null && BUNDLED.contains(id);
+    }
+
+    /** Re-scans our folder and returns the shipped model when it is complete, sorted by id. */
     public static List<ModelInfo> scan() {
         CACHE.clear();
         installBundled();
 
         if (Files.isDirectory(DIR)) {
             try (Stream<Path> stream = Files.list(DIR)) {
-                stream.filter(Files::isDirectory).forEach(GeckoModelManager::load);
+                stream.filter(Files::isDirectory)
+                        .filter(path -> isBundled(path.getFileName().toString()))
+                        .forEach(GeckoModelManager::load);
             } catch (IOException ignored) {
                 // A missing or unreadable directory simply means there are no custom models.
             }

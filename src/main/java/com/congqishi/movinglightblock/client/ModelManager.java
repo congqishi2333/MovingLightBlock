@@ -1,16 +1,13 @@
 package com.congqishi.movinglightblock.client;
 
-import com.google.gson.JsonParser;
 import net.neoforged.fml.loading.FMLPaths;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
  * In-game selectable model presets.
@@ -27,11 +24,6 @@ public final class ModelManager {
     private static final Path ACTIVE = FMLPaths.CONFIGDIR.get()
             .resolve("movinglightblock").resolve("active_model.txt");
 
-    private static final String[] BUNDLED = {
-            "auto.json", "x-axis.json", "y-axis.json", "z-axis.json",
-            "free-axis.json", "euler.json", "none.json"
-    };
-
     /** Bumped whenever the selection changes so the renderer can refresh immediately. */
     private static volatile int revision;
 
@@ -47,41 +39,14 @@ public final class ModelManager {
         revision++;
     }
 
-    /** Makes sure the built-in presets exist, then returns all selectable names. */
+    /** Returns exactly the two shipped choices: the default cube and the coloured face cube. */
     public static List<String> list() {
-        try {
-            Files.createDirectories(DIR);
-            for (String name : BUNDLED) {
-                Path target = DIR.resolve(name);
-                if (!Files.exists(target)) {
-                    try (InputStream in = ModelManager.class.getResourceAsStream(
-                            "/assets/movinglightblock/models/" + name)) {
-                        if (in != null) {
-                            Files.copy(in, target);
-                        }
-                    }
-                }
-            }
-        } catch (IOException ignored) {
-            // A read-only config folder simply means no presets are available.
-        }
-
         List<String> names = new ArrayList<>();
         names.add(DEFAULT);
-        if (Files.isDirectory(DIR)) {
-            try (Stream<Path> stream = Files.list(DIR)) {
-                stream.filter(Files::isRegularFile)
-                        .map(path -> path.getFileName().toString())
-                        .filter(name -> name.toLowerCase().endsWith(".json"))
-                        .sorted(String.CASE_INSENSITIVE_ORDER)
-                        .forEach(names::add);
-            } catch (IOException ignored) {
-                // Keep just the default entry.
-            }
-        }
-        // GeckoLib models live in our own subfolder so they do not mix with rolling presets.
         for (String id : GeckoModelManager.list()) {
-            names.add(GeckoModelManager.PREFIX + id);
+            if (GeckoModelManager.isBundled(id)) {
+                names.add(GeckoModelManager.PREFIX + id);
+            }
         }
         return names;
     }
@@ -92,12 +57,9 @@ public final class ModelManager {
                 String name = Files.readString(ACTIVE).trim();
                 if (name.startsWith(GeckoModelManager.PREFIX)) {
                     String id = name.substring(GeckoModelManager.PREFIX.length());
-                    if (GeckoModelManager.has(id)) {
+                    if (GeckoModelManager.isBundled(id) && GeckoModelManager.has(id)) {
                         return name;
                     }
-                } else if (!name.isEmpty() && name.toLowerCase().endsWith(".json")
-                        && Files.isRegularFile(DIR.resolve(name))) {
-                    return name;
                 }
             }
         } catch (IOException ignored) {
@@ -107,6 +69,9 @@ public final class ModelManager {
     }
 
     public static void select(String name) {
+        if (!DEFAULT.equals(name) && !list().contains(name)) {
+            return;
+        }
         try {
             Files.createDirectories(DIR);
             if (DEFAULT.equals(name)) {
@@ -120,17 +85,8 @@ public final class ModelManager {
         revision++;
     }
 
-    /** Loads the selected preset, or the resource pack file when using the default. */
+    /** The default cube always reads its rolling behaviour from the resource pack file. */
     public static RollingConfig load(ResourceManager manager) {
-        String name = active();
-        if (!DEFAULT.equals(name)) {
-            try {
-                String text = Files.readString(DIR.resolve(name));
-                return RollingConfig.parse(JsonParser.parseString(text).getAsJsonObject());
-            } catch (Exception ignored) {
-                // Broken preset: fall back to the resource pack configuration.
-            }
-        }
         return RollingConfig.load(manager);
     }
 }

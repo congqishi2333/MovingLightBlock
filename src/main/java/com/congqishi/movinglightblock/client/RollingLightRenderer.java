@@ -26,20 +26,39 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Draws the animated cube using the ordinary block model. Rotation is accumulated on the
- * client so a resource pack can choose the axis, whether to roll at all, and the speed.
+ * Renders the summoned cube in one of two ways:
+ *
+ * <ol>
+ *   <li><b>Default model</b> - the ordinary block model
+ *       {@code movinglightblock:moving_light_visual}, drawn with the vanilla block pipeline.
+ *       Its rolling behaviour comes from {@link RollingConfig}, i.e. the resource pack file
+ *       {@code assets/movinglightblock/rolling.json}. This is the only model using the code in
+ *       this class.</li>
+ *   <li><b>Coloured face model</b> - the single shipped GeckoLib model; handed off to
+ *       {@link GeckoCubeRenderer}. The rotation is still computed here so both models roll
+ *       identically.</li>
+ * </ol>
+ *
+ * <p>Nothing in this class loads external code. Model JSON, textures and rolling settings are
+ * plain data read through Minecraft's resource manager.</p>
  */
 public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
+    /** Texture reported to the entity renderer; the actual block model is rendered below. */
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(MovingLightBlockMod.MODID, "textures/block/moving_light.png");
 
+    /** Vanilla block-model dispatcher used by the default model path. */
     private final BlockRenderDispatcher blockRenderer;
+    /** Hidden visual block state whose model/texture the default path draws. */
     private final BlockState renderState;
+    /** Per-entity rolling state; keyed by UUID so cubes never share a rotation. */
     private final Map<UUID, RollState> states = new HashMap<>();
 
+    /** Cached resource manager and parsed rolling.json for the default model. */
     private ResourceManager lastManager;
     private RollingConfig rollingConfig;
     private long lastConfigLoadNanos = System.nanoTime();
+    /** Cache invalidators for changing the model selection or reloading resources. */
     private int lastModelRevision = ModelManager.revision();
     private String lastActiveModel = ModelManager.active();
 
@@ -62,7 +81,8 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
         String activeModel = ModelManager.active();
         boolean selectionChanged = !activeModel.equals(this.lastActiveModel);
         long now = System.nanoTime();
-        // ResourceManager.reload() can keep the same instance, so also poll periodically.
+        // Reload rolling.json when resource packs, model selection or the in-game picker
+        // changes. ResourceManager.reload() can keep the same instance, so poll every 0.5s.
         if (managerChanged || modelChanged || selectionChanged
                 || now - this.lastConfigLoadNanos > 500_000_000L) {
             this.lastManager = manager;
@@ -87,6 +107,8 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
         int worldLight = LevelRenderer.getLightColor(entity.level(),
                 BlockPos.containing(entity.getX(), entity.getY(), entity.getZ()));
 
+        // Only the shipped coloured-face model takes this branch. It still receives the same
+        // world light and rolling rotation; GeckoLib handles its geometry and idle animation.
         if (activeModel.startsWith(GeckoModelManager.PREFIX)) {
             String id = activeModel.substring(GeckoModelManager.PREFIX.length());
             if (GeckoModelManager.has(id)) {
@@ -96,11 +118,16 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
             }
         }
 
+        // Default model path: vanilla block model from the hidden visual block state.
+        // origin -> cube centre [+0.5y] -> apply rolling rotation -> model lower corner
         poseStack.pushPose();
-        // The block model is defined from the lower corner; the entity origin is at the feet.
+        // The block model is defined from its lower corner, while the entity origin is at the
+        // feet, so move to the cube centre, rotate there, then move back to that corner.
         poseStack.translate(0.0D, 0.5D, 0.0D);
         poseStack.mulPose(rotation);
         poseStack.translate(-0.5D, -0.5D, -0.5D);
+        // Solid render type: the cube is opaque. NO_OVERLAY removes damage/fire overlays and
+        // ModelData.EMPTY means there is no block-entity state to pass into the model.
         this.blockRenderer.renderSingleBlock(
                 this.renderState,
                 poseStack,

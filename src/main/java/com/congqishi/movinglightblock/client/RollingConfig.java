@@ -12,22 +12,52 @@ import org.joml.Vector3f;
 import java.util.Locale;
 
 /**
- * Client-side rolling settings loaded from a standard resource pack:
- * {@code assets/movinglightblock/rolling.json}.
+ * Rolling behaviour for the <b>default</b> cube, loaded from a resource pack at
+ * {@code assets/movinglightblock/rolling.json}. This file is data, not code: it never executes
+ * anything. Missing or malformed files simply leave the defaults below in place.
  *
- * <p>Missing or invalid files fall back to vanilla-like defaults, so the resource pack is
- * entirely optional. This is read again whenever the resource manager changes (F3 + T).</p>
+ * <p>Supported keys:</p>
+ * <ul>
+ *   <li>{@code enabled}: master switch for the rolling animation.</li>
+ *   <li>{@code axis}: {@code auto}, {@code x}, {@code y}, {@code z}, {@code free},
+ *       {@code euler}, {@code none}, or an {@code [x,y,z]} vector (shorthand for free).</li>
+ *   <li>{@code degreesPerBlock}: how far the cube turns for every block of travel;
+ *       an array means per-axis degrees in Euler mode.</li>
+ *   <li>{@code speed}: multiplier applied to the rolling rate.</li>
+ *   <li>{@code freeAxis} / {@code axisVector}: custom unit axis for free mode.</li>
+ *   <li>{@code euler}: explicit per-axis degrees, overriding an array in
+ *       {@code degreesPerBlock}.</li>
+ * </ul>
+ *
+ * <p>The renderer re-reads this on resource-pack reload (F3 + T).</p>
  */
 public final class RollingConfig {
+    /** How the per-frame movement is converted into a rotation. */
     public enum Axis {
-        AUTO, X, Y, Z, FREE, EULER, NONE
+        /** Roll perpendicular to horizontal travel, like a ball rolling on the ground. */
+        AUTO,
+        /** Roll around world X; driven by movement along Z. */
+        X,
+        /** Spin around world Y; driven by horizontal distance. */
+        Y,
+        /** Roll around world Z; driven by movement along X. */
+        Z,
+        /** Roll around {@link #freeAxis}, driven by full 3D travel distance. */
+        FREE,
+        /** Rotate around X/Y/Z together, driven by full 3D travel distance. */
+        EULER,
+        /** Disable animation even when {@link #enabled} is true. */
+        NONE
     }
 
     private static final ResourceLocation LOCATION =
             ResourceLocation.fromNamespaceAndPath(MovingLightBlockMod.MODID, "rolling.json");
+    /** Vectors shorter than this are treated as missing/invalid instead of causing NaNs. */
     private static final float AXIS_EPS = 1.0E-6F;
 
+    /** Master switch; {@code false} keeps the cube upright but it can still follow the player. */
     public boolean enabled = true;
+    /** Selects which of the axis modes above is used. */
     public Axis axis = Axis.AUTO;
 
     /** Unit direction used when {@link #axis} is {@link Axis#FREE}. */
@@ -36,7 +66,9 @@ public final class RollingConfig {
     /** Degrees per block around world X/Y/Z when {@link #axis} is {@link Axis#EULER}. */
     public Vector3f eulerDegrees = new Vector3f(90.0F, 0.0F, 0.0F);
 
+    /** Base turn amount in degrees for one block of travel. */
     public float degreesPerBlock = 90.0F;
+    /** Multiplier for the animation rate; the follow speed itself is in the mod config. */
     public float speed = 1.0F;
 
     public static RollingConfig load(ResourceManager manager) {
@@ -51,19 +83,15 @@ public final class RollingConfig {
         return config;
     }
 
-    /** Parses a standalone model preset, e.g. one of the files selectable in game. */
-    public static RollingConfig parse(JsonObject json) {
-        RollingConfig config = new RollingConfig();
-        apply(json, config);
-        return config;
-    }
-
     private static void apply(JsonObject json, RollingConfig config) {
+        // Scalars are clamped to safe ranges so a bad resource pack cannot create NaN angles
+        // or an unusably fast spin.
         config.enabled = bool(json, "enabled", config.enabled);
         config.speed = clamp(floatValue(json, "speed", config.speed), 0.0F, 10.0F);
         config.degreesPerBlock = clamp(
                 floatValue(json, "degreesPerBlock", config.degreesPerBlock), 0.0F, 720.0F);
 
+        // Axis parsing happens before Euler parsing because some axis spellings imply Euler.
         parseAxis(json, config);
 
         // "degreesPerBlock": [x, y, z] is the shorthand for Euler mode.
@@ -77,6 +105,8 @@ public final class RollingConfig {
             config.eulerDegrees = clampVector(euler, -720.0F, 720.0F);
         }
 
+        // A custom axis must be non-zero; otherwise normalising would produce NaN. If free
+        // mode was requested without a valid axis, fall back to the natural AUTO axis.
         Vector3f axisVector = vector(json.get("freeAxis"), null);
         if (axisVector == null) {
             axisVector = vector(json.get("axisVector"), null);
@@ -87,6 +117,7 @@ public final class RollingConfig {
         if (config.axis == Axis.FREE && lengthSquared(config.freeAxis) <= AXIS_EPS) {
             config.axis = Axis.AUTO;
         }
+        // "none" is an alias for switching the animation off.
         if (config.axis == Axis.NONE) {
             config.enabled = false;
         }
@@ -112,6 +143,8 @@ public final class RollingConfig {
             return;
         }
 
+        // Strings are case-insensitive for convenience; unknown values keep the previous
+        // default instead of failing the whole reload.
         String value = element.getAsString().trim().toLowerCase(Locale.ROOT);
         switch (value) {
             case "auto" -> config.axis = Axis.AUTO;
