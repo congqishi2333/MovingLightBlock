@@ -122,8 +122,14 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
         RollState state = this.states.computeIfAbsent(entity.getUUID(), id -> new RollState());
         boolean animate = entity.isAnimationEnabled() && this.rollingConfig.enabled;
 
+        long frameNs = Minecraft.getInstance().getFrameTimeNs();
+        float deltaSeconds = frameNs > 0L
+                ? Math.min(frameNs / 1_000_000_000.0F, 0.1F)
+                : 1.0F / 60.0F;
+
         if (!animate) {
             state.rotation.identity();
+            state.velocity.zero();
             state.initialized = false;
             return state.rotation;
         }
@@ -133,9 +139,19 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
         double z = Mth.lerp(partialTick, entity.zOld, entity.getZ());
 
         if (state.initialized) {
-            double dx = x - state.lastX;
-            double dy = y - state.lastY;
-            double dz = z - state.lastZ;
+            // Smooth the travelled velocity instead of applying each tick's position jump
+            // directly. At a steady speed this converges to the exact rolling rate, while
+            // changes between server ticks are eased out instead of looking like pauses.
+            Vector3f instant = new Vector3f(
+                    (float) ((x - state.lastX) / deltaSeconds),
+                    (float) ((y - state.lastY) / deltaSeconds),
+                    (float) ((z - state.lastZ) / deltaSeconds));
+            float alpha = 1.0F - (float) Math.exp(-deltaSeconds / 0.05F);
+            state.velocity.lerp(instant, alpha);
+
+            double dx = state.velocity.x * deltaSeconds;
+            double dy = state.velocity.y * deltaSeconds;
+            double dz = state.velocity.z * deltaSeconds;
             double horizontal = Math.hypot(dx, dz);
             double factor = this.rollingConfig.degreesPerBlock * this.rollingConfig.speed;
 
@@ -175,13 +191,16 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
                     }
                 }
                 case EULER -> {
-                    // Three-axis rotation in JOML's XYZ order (X, then Y, then Z).
+                    // Three-axis rotation in JOML's XYZ order, scaled by travelled distance.
                     Vector3f euler = this.rollingConfig.eulerDegrees;
-                    if (euler.x * euler.x + euler.y * euler.y + euler.z * euler.z > 1.0E-6F) {
+                    double travel = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (travel > 1.0E-5D
+                            && euler.x * euler.x + euler.y * euler.y + euler.z * euler.z > 1.0E-6F) {
+                        double spin = travel * factor;
                         state.rotation.premul(new Quaternionf().rotationXYZ(
-                                (float) Math.toRadians(euler.x * factor),
-                                (float) Math.toRadians(euler.y * factor),
-                                (float) Math.toRadians(euler.z * factor)));
+                                (float) Math.toRadians(euler.x * spin),
+                                (float) Math.toRadians(euler.y * spin),
+                                (float) Math.toRadians(euler.z * spin)));
                     }
                 }
                 case NONE -> {
@@ -193,6 +212,9 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
                 state.rotation.premul(new Quaternionf(
                         new AxisAngle4f((float) Math.toRadians(degrees), axis)));
             }
+        } else {
+            // First render has no previous interpolated position yet.
+            state.velocity.zero();
         }
 
         state.lastX = x;
@@ -209,6 +231,8 @@ public class RollingLightRenderer extends EntityRenderer<RollingLightEntity> {
 
     private static final class RollState {
         private final Quaternionf rotation = new Quaternionf();
+        /** Smoothed travel speed in blocks per second, used to ease tick-sized motion steps. */
+        private final Vector3f velocity = new Vector3f();
         private double lastX;
         private double lastY;
         private double lastZ;
