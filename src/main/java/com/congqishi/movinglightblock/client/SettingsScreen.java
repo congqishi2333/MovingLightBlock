@@ -68,7 +68,7 @@ public class SettingsScreen extends Screen {
         remember("animation", Config.ANIMATION.get());
         remember("passThroughWalls", Config.PASS_THROUGH_WALLS.get());
         remember("retractKey", Config.RETRACT_KEY.get());
-        remember("initialLightLevel", Config.LIGHT_LEVEL.get());
+        remember("lightLevel", Config.LIGHT_LEVEL.get());
         remember("yOffset", Config.Y_OFFSET.get());
         remember("followDistance", Config.FOLLOW_DISTANCE.get());
         remember("stopDistance", Config.STOP_DISTANCE.get());
@@ -82,7 +82,7 @@ public class SettingsScreen extends Screen {
 
         heading("gui.movinglightblock.settings.section.control");
         text("retractKey");
-        integer("initialLightLevel");
+        integer("lightLevel");
 
         heading("gui.movinglightblock.settings.section.follow");
         integer("yOffset");
@@ -334,7 +334,7 @@ public class SettingsScreen extends Screen {
         Config.ANIMATION.set((Boolean) working.get("animation"));
         Config.PASS_THROUGH_WALLS.set((Boolean) working.get("passThroughWalls"));
         Config.RETRACT_KEY.set((String) working.get("retractKey"));
-        Config.LIGHT_LEVEL.set((Integer) working.get("initialLightLevel"));
+        Config.LIGHT_LEVEL.set((Integer) working.get("lightLevel"));
         Config.Y_OFFSET.set((Integer) working.get("yOffset"));
         Config.FOLLOW_DISTANCE.set((Double) working.get("followDistance"));
         Config.STOP_DISTANCE.set((Double) working.get("stopDistance"));
@@ -386,7 +386,7 @@ public class SettingsScreen extends Screen {
     private static int clampInt(String text, String key) {
         int value = Integer.parseInt(text);
         return switch (key) {
-            case "initialLightLevel" -> Math.max(0, Math.min(15, value));
+            case "lightLevel" -> Math.max(0, Math.min(15, value));
             case "yOffset" -> Math.max(-2, Math.min(3, value));
             default -> value;
         };
