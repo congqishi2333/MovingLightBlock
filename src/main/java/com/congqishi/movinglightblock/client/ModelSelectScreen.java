@@ -113,7 +113,6 @@ public class ModelSelectScreen extends Screen {
         Button current = Button.builder(Component.literal((page + 1) + "/" + pages), button -> {
         }).pos(startX + smallWidth + gap, pageButtonsY).size(smallWidth, BUTTON_HEIGHT).build();
         this.addRenderableWidget(current);
-        tip(current, Component.translatable("gui.movinglightblock.tooltip.page"));
 
         Button next = Button.builder(Component.literal(">"), button -> {
             if (page + 1 < pages) {
@@ -128,7 +127,6 @@ public class ModelSelectScreen extends Screen {
                 .pos((this.width - 100) / 2, this.height - DONE_Y_OFFSET)
                 .size(100, BUTTON_HEIGHT).build();
         this.addRenderableWidget(done);
-        tip(done, Component.translatable("gui.movinglightblock.tooltip.done"));
     }
 
     private Component label(String name) {

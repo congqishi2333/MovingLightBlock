@@ -12,6 +12,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import javax.swing.JFileChooser;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -24,10 +28,12 @@ public class SoundSettingsScreen extends Screen {
     private static final int NUMBER_WIDTH = 44;
     private static final int BUTTON_HEIGHT = 20;
     private static final int START_Y = 52;
+    /** Three full-width characters, so the longest phase name never touches the file button. */
+    private static final int TEXT_SHIFT = 36;
 
     private final Screen parent;
     private final SoundSettings working;
-    private final Map<SoundSettings.Phase, EditBox> files = new EnumMap<>(SoundSettings.Phase.class);
+    private final Map<SoundSettings.Phase, Button> files = new EnumMap<>(SoundSettings.Phase.class);
     private final Map<SoundSettings.Phase, EditBox> volumes = new EnumMap<>(SoundSettings.Phase.class);
     private final Map<SoundSettings.Phase, EditBox> speeds = new EnumMap<>(SoundSettings.Phase.class);
     private final Map<AbstractWidget, List<Component>> tooltips = new HashMap<>();
@@ -56,13 +62,13 @@ public class SoundSettingsScreen extends Screen {
             int y = START_Y + i * ROW_HEIGHT;
             SoundSettings.Entry entry = working.entry(phase);
 
-            EditBox file = new EditBox(this.font, left + 62, y, FIELD_WIDTH, BUTTON_HEIGHT,
-                    Component.translatable("gui.movinglightblock.sound_file"));
-            file.setValue(entry.file);
-            file.setMaxLength(96);
+            Button file = Button.builder(
+                            Component.translatable("gui.movinglightblock.sound_choose_file"),
+                            button -> chooseFile(phase))
+                    .pos(left + 62, y).size(FIELD_WIDTH, BUTTON_HEIGHT).build();
             addRenderableWidget(file);
             files.put(phase, file);
-            tip(file, "gui.movinglightblock.tooltip.sound_file.desc");
+            fileTip(file, entry.file);
 
             EditBox volume = new EditBox(this.font, left + 186, y, NUMBER_WIDTH, BUTTON_HEIGHT,
                     Component.translatable("gui.movinglightblock.sound_volume"));
@@ -84,26 +90,58 @@ public class SoundSettingsScreen extends Screen {
         int footerY = Math.min(this.height - 26,
                 START_Y + SoundSettings.Phase.values().length * ROW_HEIGHT + 20);
         int small = 76;
+        int start = (this.width - (2 * small + 6)) / 2;
+
         Button save = Button.builder(
                         Component.translatable("gui.movinglightblock.sound_save"), button -> save())
-                .pos(left, footerY).size(small, BUTTON_HEIGHT).build();
+                .pos(start, footerY).size(small, BUTTON_HEIGHT).build();
         this.addRenderableWidget(save);
         tip(save, "gui.movinglightblock.tooltip.sound_save.desc");
 
-        Button list = Button.builder(
-                        Component.translatable("gui.movinglightblock.sound_list"), button -> listFiles())
-                .pos(left + small + 6, footerY).size(small, BUTTON_HEIGHT).build();
-        this.addRenderableWidget(list);
-        tip(list, "gui.movinglightblock.tooltip.sound_list.desc");
-
         Button done = Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .pos(left + 2 * (small + 6), footerY).size(small, BUTTON_HEIGHT).build();
+                .pos(start + small + 6, footerY).size(small, BUTTON_HEIGHT).build();
         this.addRenderableWidget(done);
         tip(done, "gui.movinglightblock.tooltip.done");
     }
 
+    /** Opens a native-style file dialog rooted at config/movinglightblock/sounds. */
+    private void chooseFile(SoundSettings.Phase phase) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                JFileChooser chooser = new JFileChooser(SoundSettings.directory().toFile());
+                chooser.setDialogTitle(Component.translatable(
+                        "gui.movinglightblock.sound_choose_file").getString());
+                chooser.setFileFilter(new FileNameExtensionFilter("OGG", "ogg"));
+                chooser.setAcceptAllFileFilterUsed(false);
+                if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                    String name = chooser.getSelectedFile().getName();
+                    Minecraft.getInstance().execute(() -> {
+                        if (Minecraft.getInstance().screen != this) {
+                            return;
+                        }
+                        working.entry(phase).file = name;
+                        fileTip(files.get(phase), name);
+                    });
+                }
+            } catch (Exception ignored) {
+                Minecraft.getInstance().execute(() ->
+                        message("message.movinglightblock.sound_picker_failed"));
+            }
+        });
+    }
+
+    private void fileTip(Button button, String name) {
+        Component current = name == null || name.isBlank()
+                ? Component.translatable("gui.movinglightblock.sound_none")
+                : Component.literal(name);
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("gui.movinglightblock.tooltip.sound_choose_file.desc"));
+        lines.add(Component.translatable("gui.movinglightblock.tooltip.sound_choose_file.current", current));
+        this.tooltips.put(button, lines);
+    }
+
     private void tip(AbstractWidget widget, String... keys) {
-        List<Component> lines = new java.util.ArrayList<>();
+        List<Component> lines = new ArrayList<>();
         for (String key : keys) {
             lines.add(Component.translatable(key));
         }
@@ -117,7 +155,6 @@ public class SoundSettingsScreen extends Screen {
     private void save() {
         for (SoundSettings.Phase phase : SoundSettings.Phase.values()) {
             SoundSettings.Entry entry = working.entry(phase);
-            entry.file = files.get(phase).getValue().trim();
             entry.volume = parseNumber(volumes.get(phase).getValue(), entry.volume,
                     SoundSettings.MIN_VOLUME, SoundSettings.MAX_VOLUME);
             entry.speed = parseNumber(speeds.get(phase).getValue(), entry.speed,
@@ -126,19 +163,6 @@ public class SoundSettingsScreen extends Screen {
         SoundSettings.save(working);
         SoundController.onSettingsChanged();
         message("message.movinglightblock.sound_saved");
-    }
-
-    private void listFiles() {
-        var names = SoundSettings.listFiles();
-        if (names.isEmpty()) {
-            message("message.movinglightblock.sound_no_files");
-            return;
-        }
-        for (String name : names) {
-            if (Minecraft.getInstance().player != null) {
-                Minecraft.getInstance().player.sendSystemMessage(Component.literal(name));
-            }
-        }
     }
 
     private static float parseNumber(String text, float fallback, float min, float max) {
@@ -169,10 +193,11 @@ public class SoundSettingsScreen extends Screen {
 
         int center = this.width / 2;
         int left = center - 125;
+        int textX = Math.max(4, left - TEXT_SHIFT);
 
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.movinglightblock.sound_group.phases"),
-                left, 24, 0xFFD8A24A, false);
+                textX, 24, 0xFFD8A24A, false);
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.movinglightblock.sound_file"), left + 62, 38, 0xA0A0A8, false);
         guiGraphics.drawString(this.font,
@@ -185,13 +210,13 @@ public class SoundSettingsScreen extends Screen {
             int y = START_Y + i * ROW_HEIGHT;
             String key = "gui.movinglightblock.sound_phase." + phase.key();
             guiGraphics.drawString(this.font, Component.translatable(key),
-                    left, y + 2, 0xFFFFFF, false);
+                    textX, y + 2, 0xFFFFFF, false);
             guiGraphics.drawString(this.font, Component.translatable(key + ".desc"),
-                    left, y + 15, 0xA0A0A8, false);
+                    textX, y + 15, 0xA0A0A8, false);
         }
         guiGraphics.drawString(this.font,
                 Component.translatable("gui.movinglightblock.sound_hint"),
-                left, Math.min(this.height - 42, START_Y
+                textX, Math.min(this.height - 42, START_Y
                         + SoundSettings.Phase.values().length * ROW_HEIGHT + 6), 0xA0A0A8, false);
 
         for (GuiEventListener listener : this.children()) {

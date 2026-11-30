@@ -11,7 +11,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,14 +22,13 @@ import java.util.Map;
  *
  * <p>Opening it lands on the actual toggles and number fields; there is no intermediate
  * "select a config file" screen. Options are split into titled sections, and every control
- * has a short description plus a hover tooltip.</p>
+ * explains itself through a hover tooltip instead of duplicated text under the title.</p>
  */
 public class SettingsScreen extends Screen {
     private static final int CONTENT_WIDTH = 430;
     private static final int CONTROL_OFFSET = 252;
     private static final int CONTROL_WIDTH = 168;
     private static final int CONTROL_HEIGHT = 20;
-    private static final int DESCRIPTION_WIDTH = 242;
     private static final int HEADING_HEIGHT = 22;
     private static final int ROW_HEIGHT = 42;
     private static final int TOP = 34;
@@ -311,11 +309,6 @@ public class SettingsScreen extends Screen {
                 continue;
             }
             guiGraphics.drawString(this.font, row.label, left, row.baseY + 2, 0xFFFFFF, false);
-            List<FormattedCharSequence> lines = this.font.split(row.description, DESCRIPTION_WIDTH);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) {
-                guiGraphics.drawString(this.font, lines.get(i), left, row.baseY + 14 + i * 10,
-                        0xA0A0A8, false);
-            }
         }
 
         if (maxScroll > 0) {

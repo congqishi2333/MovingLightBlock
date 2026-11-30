@@ -11,8 +11,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -40,6 +38,11 @@ public final class SoundSettings {
     private static final Path DIR = FMLPaths.CONFIGDIR.get()
             .resolve("movinglightblock").resolve("sounds");
     private static final Path FILE = DIR.resolve("sounds.json");
+
+    /** Folder shown by the sound file picker; created when the sound settings screen opens. */
+    public static Path directory() {
+        return DIR;
+    }
 
     private static volatile SoundSettings instance;
 
@@ -170,21 +173,4 @@ public final class SoundSettings {
         return DIR.resolve(clean);
     }
 
-    /** Existing .ogg names, for the settings screen's "list files" helper. */
-    public static List<String> listFiles() {
-        List<String> names = new ArrayList<>();
-        if (!Files.isDirectory(DIR)) {
-            return names;
-        }
-        try (var stream = Files.list(DIR)) {
-            stream.filter(Files::isRegularFile)
-                    .map(path -> path.getFileName().toString())
-                    .filter(name -> name.toLowerCase(Locale.ROOT).endsWith(".ogg"))
-                    .sorted(String.CASE_INSENSITIVE_ORDER)
-                    .forEach(names::add);
-        } catch (IOException ignored) {
-            // Keep the empty list.
-        }
-        return names;
-    }
 }
