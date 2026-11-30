@@ -42,7 +42,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
     };
     private static final int BUTTON_SIZE = 16;
     private static final float BASE_YAW = 0.7F;
-    private static final float BASE_PITCH = -0.35F;
+    private static final float BASE_PITCH = 0.35F;
     private static final float LOOK_YAW_RANGE = 0.35F;
     private static final float LOOK_PITCH_RANGE = 0.18F;
     private static final float LOOK_SMOOTHING = 0.25F;

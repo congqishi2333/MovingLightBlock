@@ -39,7 +39,7 @@ public final class GeckoModelManager {
     private static final Path DIR = FMLPaths.CONFIGDIR.get()
             .resolve("movinglightblock").resolve("models").resolve("gecko");
 
-    private static final String[] BUNDLED = {"glow_cube"};
+    private static final String[] BUNDLED = {"glow_cube", "face_colors"};
 
     private static final Map<String, ModelInfo> CACHE = new LinkedHashMap<>();
 
