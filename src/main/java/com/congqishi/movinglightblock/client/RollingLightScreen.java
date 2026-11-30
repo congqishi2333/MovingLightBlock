@@ -183,7 +183,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         float lookX = Mth.clamp((localX - centerX) / 16.0F, -1.0F, 1.0F);
         float lookY = Mth.clamp((localY - centerY) / 16.0F, -1.0F, 1.0F);
         this.lookYaw = Mth.lerp(LOOK_SMOOTHING, this.lookYaw,
-                BASE_YAW + lookX * LOOK_YAW_RANGE);
+                BASE_YAW - lookX * LOOK_YAW_RANGE);
         this.lookPitch = Mth.lerp(LOOK_SMOOTHING, this.lookPitch,
                 BASE_PITCH + lookY * LOOK_PITCH_RANGE);
 
