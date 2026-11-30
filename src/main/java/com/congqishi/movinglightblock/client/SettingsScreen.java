@@ -1,6 +1,8 @@
 package com.congqishi.movinglightblock.client;
 
 import com.congqishi.movinglightblock.Config;
+import com.congqishi.movinglightblock.client.sound.SoundController;
+import com.congqishi.movinglightblock.client.sound.SoundSettings;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,13 +14,17 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import javax.swing.JFileChooser;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Direct, grouped edit screen for the mod's common config.
+ * Direct, grouped edit screen for the mod's common config and its sound presets.
  *
  * <p>Opening it lands on the actual toggles and number fields; there is no intermediate
  * "select a config file" screen. Options are split into titled sections, and every control
@@ -36,12 +42,19 @@ public class SettingsScreen extends Screen {
     /** Rows must end at least this far above the screen bottom, leaving a gap before the footer. */
     private static final int BOTTOM = FOOTER_MARGIN + 4;
     private static final int FOOTER_HEIGHT = 20;
+    private static final int FILE_BUTTON_WIDTH = 116;
+    private static final int CLEAR_BUTTON_WIDTH = 44;
 
     private final Screen parent;
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, Object> working = new HashMap<>();
     private final Map<String, Object> originals = new HashMap<>();
     private final Map<AbstractWidget, List<Component>> tooltips = new HashMap<>();
+    private final Map<SoundSettings.Phase, Button> soundFiles = new EnumMap<>(SoundSettings.Phase.class);
+    private final Map<SoundSettings.Phase, EditBox> soundVolumes = new EnumMap<>(SoundSettings.Phase.class);
+    private final Map<SoundSettings.Phase, EditBox> soundSpeeds = new EnumMap<>(SoundSettings.Phase.class);
+    private final SoundSettings sound;
+    private final SoundSettings originalSound;
     private Button saveButton;
     private Button doneButton;
     private int scroll;
@@ -77,6 +90,22 @@ public class SettingsScreen extends Screen {
         decimal("stopDistance");
         decimal("chaseSpeed");
         decimal("teleportDistance");
+
+        this.sound = SoundSettings.get().copy();
+        this.originalSound = sound.copy();
+        heading("gui.movinglightblock.settings.section.sound");
+        for (SoundSettings.Phase phase : SoundSettings.Phase.values()) {
+            heading("gui.movinglightblock.sound_phase." + phase.key());
+            addSound(Kind.SOUND_FILE, phase,
+                    Component.translatable("gui.movinglightblock.sound_file"),
+                    Component.translatable("gui.movinglightblock.tooltip.sound_choose_file.desc"));
+            addSound(Kind.SOUND_VOLUME, phase,
+                    Component.translatable("gui.movinglightblock.sound_volume"),
+                    Component.translatable("gui.movinglightblock.tooltip.sound_volume.desc"));
+            addSound(Kind.SOUND_SPEED, phase,
+                    Component.translatable("gui.movinglightblock.sound_speed"),
+                    Component.translatable("gui.movinglightblock.tooltip.sound_speed.desc"));
+        }
     }
 
     private void remember(String key, Object value) {
@@ -111,6 +140,10 @@ public class SettingsScreen extends Screen {
                 Component.translatable(translation + ".tooltip")));
     }
 
+    private void addSound(Kind kind, SoundSettings.Phase phase, Component label, Component description) {
+        this.rows.add(new Row(kind, phase, label, description));
+    }
+
     @Override
     protected void init() {
         super.init();
@@ -131,6 +164,31 @@ public class SettingsScreen extends Screen {
             if (row.kind == Kind.HEADING) {
                 continue;
             }
+            if (row.kind == Kind.SOUND_FILE) {
+                Button choose = Button.builder(
+                                Component.translatable("gui.movinglightblock.sound_choose_file"),
+                                button -> chooseFile(row.phase))
+                        .pos(left + CONTROL_OFFSET, row.baseY + 4)
+                        .size(FILE_BUTTON_WIDTH, CONTROL_HEIGHT).build();
+                addRenderableWidget(choose);
+                row.widget = choose;
+                soundFiles.put(row.phase, choose);
+                fileTip(choose, sound.entry(row.phase).file);
+
+                Button clear = Button.builder(
+                                Component.translatable("gui.movinglightblock.sound_clear"),
+                                button -> {
+                                    sound.entry(row.phase).file = "";
+                                    fileTip(choose, "");
+                                })
+                        .pos(left + CONTROL_OFFSET + FILE_BUTTON_WIDTH + 4, row.baseY + 4)
+                        .size(CLEAR_BUTTON_WIDTH, CONTROL_HEIGHT).build();
+                addRenderableWidget(clear);
+                row.secondWidget = clear;
+                tip(clear, Component.translatable("gui.movinglightblock.tooltip.sound_clear.desc"));
+                continue;
+            }
+
             AbstractWidget widget;
             if (row.kind == Kind.BOOLEAN) {
                 widget = Button.builder(toggleLabel(row.key), button -> {
@@ -141,9 +199,14 @@ public class SettingsScreen extends Screen {
             } else {
                 EditBox box = new EditBox(this.font, left + CONTROL_OFFSET, row.baseY + 4,
                         CONTROL_WIDTH, CONTROL_HEIGHT, row.label);
-                box.setValue(String.valueOf(working.get(row.key)));
+                box.setValue(initialValue(row));
                 box.setMaxLength(48);
                 widget = box;
+                if (row.kind == Kind.SOUND_VOLUME) {
+                    soundVolumes.put(row.phase, box);
+                } else if (row.kind == Kind.SOUND_SPEED) {
+                    soundSpeeds.put(row.phase, box);
+                }
             }
             row.widget = widget;
             addRenderableWidget(widget);
@@ -164,6 +227,47 @@ public class SettingsScreen extends Screen {
         tip(this.doneButton, Component.translatable("gui.movinglightblock.tooltip.done"));
     }
 
+    private String initialValue(Row row) {
+        return switch (row.kind) {
+            case SOUND_VOLUME -> Float.toString(sound.entry(row.phase).volume);
+            case SOUND_SPEED -> Float.toString(sound.entry(row.phase).speed);
+            default -> String.valueOf(working.get(row.key));
+        };
+    }
+
+    /** Opens the sound picker; closing it without a choice silently clears that phase. */
+    private void chooseFile(SoundSettings.Phase phase) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                JFileChooser chooser = new JFileChooser(SoundSettings.directory().toFile());
+                chooser.setDialogTitle(Component.translatable(
+                        "gui.movinglightblock.sound_choose_file").getString());
+                chooser.setFileFilter(new FileNameExtensionFilter("OGG", "ogg"));
+                chooser.setAcceptAllFileFilterUsed(false);
+                String name = chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION
+                        ? chooser.getSelectedFile().getName() : "";
+                Minecraft.getInstance().execute(() -> {
+                    if (Minecraft.getInstance().screen != this) {
+                        return;
+                    }
+                    sound.entry(phase).file = name;
+                    fileTip(soundFiles.get(phase), name);
+                });
+            } catch (Exception ignored) {
+                // An unusable picker simply leaves the phase with no sound; no chat spam.
+            }
+        });
+    }
+
+    private void fileTip(Button button, String name) {
+        Component current = name == null || name.isBlank()
+                ? Component.translatable("gui.movinglightblock.sound_none")
+                : Component.literal(name);
+        tip(button,
+                Component.translatable("gui.movinglightblock.tooltip.sound_choose_file.desc"),
+                Component.translatable("gui.movinglightblock.tooltip.sound_choose_file.current", current));
+    }
+
     private int contentBottom() {
         return height - BOTTOM;
     }
@@ -179,6 +283,9 @@ public class SettingsScreen extends Screen {
             boolean visible = row.baseY >= TOP && row.baseY + rowHeight(row) <= bottom;
             if (row.widget != null) {
                 row.widget.visible = visible;
+            }
+            if (row.secondWidget != null) {
+                row.secondWidget.visible = visible;
             }
         }
     }
@@ -211,6 +318,8 @@ public class SettingsScreen extends Screen {
                                 working.put(row.key, text);
                             }
                         }
+                        case SOUND_VOLUME, SOUND_SPEED -> {
+                        }
                         default -> {
                         }
                     }
@@ -233,9 +342,45 @@ public class SettingsScreen extends Screen {
         Config.TELEPORT_DISTANCE.set((Double) working.get("teleportDistance"));
         Config.SPEC.save();
 
+        for (SoundSettings.Phase phase : SoundSettings.Phase.values()) {
+            SoundSettings.Entry entry = sound.entry(phase);
+            SoundSettings.Entry original = originalSound.entry(phase);
+            entry.volume = parseSoundNumber(soundVolumes.get(phase).getValue(), original.volume,
+                    SoundSettings.MIN_VOLUME, SoundSettings.MAX_VOLUME);
+            entry.speed = parseSoundNumber(soundSpeeds.get(phase).getValue(), original.speed,
+                    SoundSettings.MIN_SPEED, SoundSettings.MAX_SPEED);
+        }
+        if (!soundEquals(sound, originalSound)) {
+            SoundSettings.save(sound);
+            SoundController.onSettingsChanged();
+        }
+
         message(invalid ? "message.movinglightblock.settings_invalid"
                 : "message.movinglightblock.settings_saved");
         onClose();
+    }
+
+    private static float parseSoundNumber(String text, float fallback, float min, float max) {
+        try {
+            return Math.max(min, Math.min(max, Float.parseFloat(text.trim())));
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean soundEquals(SoundSettings a, SoundSettings b) {
+        if (a.muted != b.muted) {
+            return false;
+        }
+        for (SoundSettings.Phase phase : SoundSettings.Phase.values()) {
+            SoundSettings.Entry x = a.entry(phase);
+            SoundSettings.Entry y = b.entry(phase);
+            if (!x.file.equals(y.file) || Float.compare(x.volume, y.volume) != 0
+                    || Float.compare(x.speed, y.speed) != 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int clampInt(String text, String key) {
@@ -280,6 +425,9 @@ public class SettingsScreen extends Screen {
             if (row.widget != null) {
                 row.widget.setY(row.widget.getY() + delta);
             }
+            if (row.secondWidget != null) {
+                row.secondWidget.setY(row.secondWidget.getY() + delta);
+            }
         }
         updateRowVisibility();
         return true;
@@ -287,7 +435,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     protected void renderBlurredBackground(float partialTick) {
-        // No world blur: it reduces the contrast of the setting descriptions.
+        // No world blur: it reduces the contrast of the setting controls.
     }
 
     @Override
@@ -349,20 +497,31 @@ public class SettingsScreen extends Screen {
     }
 
     private enum Kind {
-        HEADING, BOOLEAN, INTEGER, DECIMAL, TEXT
+        HEADING, BOOLEAN, INTEGER, DECIMAL, TEXT, SOUND_FILE, SOUND_VOLUME, SOUND_SPEED
     }
 
     private static final class Row {
         final Kind kind;
         final String key;
+        final SoundSettings.Phase phase;
         final Component label;
         final Component description;
         int baseY;
         AbstractWidget widget;
+        AbstractWidget secondWidget;
 
         Row(Kind kind, String key, Component label, Component description) {
             this.kind = kind;
             this.key = key;
+            this.phase = null;
+            this.label = label;
+            this.description = description;
+        }
+
+        Row(Kind kind, SoundSettings.Phase phase, Component label, Component description) {
+            this.kind = kind;
+            this.key = phase.key();
+            this.phase = phase;
             this.label = label;
             this.description = description;
         }

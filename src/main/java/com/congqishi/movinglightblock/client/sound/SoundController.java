@@ -49,6 +49,7 @@ public final class SoundController {
 
         ExternalSoundPlayer.tick();
         SoundSettings settings = SoundSettings.get();
+        boolean muted = settings.muted;
         Set<UUID> present = new HashSet<>();
         AABB search = minecraft.player.getBoundingBox().inflate(64.0D);
 
@@ -69,7 +70,9 @@ public final class SoundController {
                 track.lastX = entity.getX();
                 track.lastY = entity.getY();
                 track.lastZ = entity.getZ();
-                ExternalSoundPlayer.playOnce(settings.summon);
+                if (!muted) {
+                    ExternalSoundPlayer.playOnce(settings.summon);
+                }
                 continue;
             }
 
@@ -79,7 +82,7 @@ public final class SoundController {
             boolean moving = dx * dx + dy * dy + dz * dz > MOVEMENT_EPSILON_SQ;
             boolean falling = dy < -FALL_EPSILON;
 
-            if (track.falling && !falling && !moving && track.phase == Phase.MOVE) {
+            if (track.falling && !falling && !moving && track.phase == Phase.MOVE && !muted) {
                 ExternalSoundPlayer.playOnce(settings.land);
             }
             track.falling = falling;
@@ -90,8 +93,10 @@ public final class SoundController {
                     ExternalSoundPlayer.stopLoop(id);
                 }
                 if (next == Phase.MOVE) {
-                    ExternalSoundPlayer.startLoop(id, settings.move);
-                } else if (next == Phase.IDLE) {
+                    if (!muted) {
+                        ExternalSoundPlayer.startLoop(id, settings.move);
+                    }
+                } else if (next == Phase.IDLE && !muted) {
                     ExternalSoundPlayer.playOnce(settings.idle);
                 }
                 track.phase = next;

@@ -1,6 +1,8 @@
 package com.congqishi.movinglightblock.client;
 
 import com.congqishi.movinglightblock.MovingLightBlockMod;
+import com.congqishi.movinglightblock.client.sound.SoundController;
+import com.congqishi.movinglightblock.client.sound.SoundSettings;
 import com.congqishi.movinglightblock.entity.RollingLightEntity;
 import com.congqishi.movinglightblock.menu.RollingLightMenu;
 import com.mojang.blaze3d.platform.Lighting;
@@ -13,6 +15,8 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,11 +79,19 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
                 return true;
             }
             if (hit(localX, localY, pos[4], pos[5])) {
-                Minecraft.getInstance().setScreen(new SoundSettingsScreen(this));
+                toggleMute();
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** The sound icon is now a mute switch: barrier icon on top means muted. */
+    private static void toggleMute() {
+        SoundSettings settings = SoundSettings.get();
+        settings.muted = !settings.muted;
+        SoundSettings.save(settings);
+        SoundController.onSettingsChanged();
     }
 
     private static boolean hit(int x, int y, int buttonX, int buttonY) {
@@ -101,6 +113,19 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         }
     }
 
+    /** Painted directly onto the GUI, not as a widget, so it cannot swallow the icon click. */
+    private void drawMuteIcon(GuiGraphics guiGraphics) {
+        if (!SoundSettings.get().muted) {
+            return;
+        }
+        int mode = menu.getMode();
+        if (mode < 0 || mode >= BUTTON_POS.length) {
+            mode = RollingLightMenu.MODE_NONE;
+        }
+        int[] pos = BUTTON_POS[mode];
+        guiGraphics.renderItem(new ItemStack(Items.BARRIER), pos[4], pos[5]);
+    }
+
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         PoseStack pose = guiGraphics.pose();
@@ -111,6 +136,7 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
                 this.imageWidth, this.imageHeight);
 
         drawButtonHover(guiGraphics, mouseX - this.leftPos, mouseY - this.topPos);
+        drawMuteIcon(guiGraphics);
         menu.updateSpecialSlots();
         drawProgress(guiGraphics);
         renderModel(guiGraphics, partialTick);
@@ -198,9 +224,18 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
         String[] icons = {"settings", "model", "sound"};
         for (int i = 0; i < icons.length; i++) {
             if (hit(localX, localY, pos[i * 2], pos[i * 2 + 1])) {
-                showTooltip(List.of(
-                        Component.translatable("gui.movinglightblock.tooltip." + icons[i]),
-                        Component.translatable("gui.movinglightblock.tooltip." + icons[i] + ".desc")));
+                if ("sound".equals(icons[i])) {
+                    showTooltip(List.of(
+                            Component.translatable("gui.movinglightblock.tooltip.sound"),
+                            Component.translatable("gui.movinglightblock.tooltip.sound.desc"),
+                            Component.translatable(SoundSettings.get().muted
+                                    ? "gui.movinglightblock.tooltip.sound.muted"
+                                    : "gui.movinglightblock.tooltip.sound.unmuted")));
+                } else {
+                    showTooltip(List.of(
+                            Component.translatable("gui.movinglightblock.tooltip." + icons[i]),
+                            Component.translatable("gui.movinglightblock.tooltip." + icons[i] + ".desc")));
+                }
                 return true;
             }
         }

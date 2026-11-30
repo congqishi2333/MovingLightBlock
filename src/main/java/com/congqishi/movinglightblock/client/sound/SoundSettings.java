@@ -39,25 +39,15 @@ public final class SoundSettings {
             .resolve("movinglightblock").resolve("sounds");
     private static final Path FILE = DIR.resolve("sounds.json");
 
-    /** Folder shown by the sound file picker; created when the sound settings screen opens. */
+    /** Folder shown by the sound file picker; created only when sounds are actually saved. */
     public static Path directory() {
         return DIR;
     }
 
-    /** Whether the sounds folder currently holds any usable .ogg file. */
-    public static boolean hasSoundFiles() {
-        if (!Files.isDirectory(DIR)) {
-            return false;
-        }
-        try (var stream = Files.list(DIR)) {
-            return stream.anyMatch(path -> Files.isRegularFile(path)
-                    && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogg"));
-        } catch (IOException ignored) {
-            return false;
-        }
-    }
-
     private static volatile SoundSettings instance;
+
+    /** Global mute toggled by the sound icon in the cube GUI. */
+    public boolean muted = false;
 
     public Entry summon = new Entry();
     public Entry land = new Entry();
@@ -125,8 +115,14 @@ public final class SoundSettings {
         instance = copyOf(settings);
     }
 
+    /** Independent copy for edit screens, so cancelling never touches the live settings. */
+    public SoundSettings copy() {
+        return copyOf(this);
+    }
+
     private static SoundSettings copyOf(SoundSettings source) {
         SoundSettings copy = new SoundSettings();
+        copy.muted = source.muted;
         copy.summon = source.summon.copy();
         copy.land = source.land.copy();
         copy.move = source.move.copy();
@@ -142,6 +138,10 @@ public final class SoundSettings {
         try {
             JsonObject root = JsonParser.parseString(Files.readString(FILE, StandardCharsets.UTF_8))
                     .getAsJsonObject();
+            JsonElement mute = root.get("muted");
+            if (mute != null && mute.isJsonPrimitive()) {
+                settings.muted = mute.getAsBoolean();
+            }
             for (Phase phase : Phase.values()) {
                 JsonElement element = root.get(phase.key());
                 if (element != null && element.isJsonObject()) {
