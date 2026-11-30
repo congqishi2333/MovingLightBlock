@@ -26,6 +26,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -45,6 +46,8 @@ import java.util.UUID;
 public class RollingLightEntity extends Entity implements MenuProvider {
     private static final double GRAVITY = 0.08D;
     private static final double TERMINAL_VELOCITY = 3.9D;
+    /** A plain Entity has no LivingEntity step-up, so one-block ledges need an explicit check. */
+    private static final double STEP_HEIGHT = 1.0D;
     /** A cube must be buried this many ticks before it counts as genuinely stuck. */
     private static final int STUCK_RESCUE_TICKS = 20;
 
@@ -252,6 +255,31 @@ public class RollingLightEntity extends Entity implements MenuProvider {
     protected void checkInsideBlocks() {
     }
 
+    /**
+     * Steps onto a one-block ledge when collision mode is enabled. The raised position and the
+     * raised forward position must both be free, so a two-block wall is never climbed.
+     */
+    private void tryStepOverLedge(Vec3 motion) {
+        double dx = motion.x;
+        double dz = motion.z;
+        if (dx * dx + dz * dz < 1.0E-8D) {
+            return;
+        }
+
+        AABB box = this.getBoundingBox();
+        boolean blocked = !this.level().noCollision(box.move(dx, 0.0D, dz));
+        if (!blocked) {
+            return;
+        }
+
+        boolean headroom = this.level().noCollision(box.move(0.0D, STEP_HEIGHT, 0.0D));
+        boolean landing = this.level().noCollision(
+                box.move(dx, STEP_HEIGHT, dz));
+        if (headroom && landing) {
+            this.setPos(this.getX(), this.getY() + STEP_HEIGHT, this.getZ());
+        }
+    }
+
     @Override
     public void tick() {
         boolean collide = !Config.PASS_THROUGH_WALLS.get();
@@ -260,6 +288,7 @@ public class RollingLightEntity extends Entity implements MenuProvider {
         Vec3 motion = this.getDeltaMovement();
         if (this.following) {
             if (collide) {
+                this.tryStepOverLedge(motion);
                 // Vanilla swept AABB movement: walls stop it, but canBeCollidedWith() stays
                 // false so players can still walk straight through the visible cube.
                 this.move(MoverType.SELF, motion);
