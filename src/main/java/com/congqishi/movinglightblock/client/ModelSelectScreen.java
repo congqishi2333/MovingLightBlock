@@ -14,11 +14,20 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Lets the player pick one of the JSON presets in config/movinglightblock/models/. */
+/** Lets the player pick one of the model presets through fixed-size pages. */
 public class ModelSelectScreen extends Screen {
-    private static final int PER_PAGE = 8;
     private static final int BUTTON_WIDTH = 220;
     private static final int BUTTON_HEIGHT = 20;
+    private static final int ROW_GAP = 4;
+    private static final int ROW_STRIDE = BUTTON_HEIGHT + ROW_GAP;
+    private static final int HEADING_HEIGHT = 16;
+
+    /** All positions below are in GUI-scaled pixels, the same unit as {@link Screen#height}. */
+    private static final int TOP_Y = 56;
+    private static final int MIN_TOP_Y = 40;
+    private static final int PAGE_BUTTONS_Y_OFFSET = 50;
+    private static final int DONE_Y_OFFSET = 26;
+    private static final int CONTENT_GAP = 8;
 
     private final Screen parent;
     private final List<String> models;
@@ -26,15 +35,13 @@ public class ModelSelectScreen extends Screen {
     private final List<Integer> headingYs = new ArrayList<>();
     private final List<Component> headingTexts = new ArrayList<>();
     private int page;
+    private int perPage = 1;
+    private boolean pageInitialized;
 
     public ModelSelectScreen(Screen parent) {
         super(Component.translatable("gui.movinglightblock.model_title"));
         this.parent = parent;
         this.models = ModelManager.list();
-        int activeIndex = this.models.indexOf(ModelManager.active());
-        if (activeIndex > 0) {
-            this.page = activeIndex / PER_PAGE;
-        }
     }
 
     @Override
@@ -43,61 +50,52 @@ public class ModelSelectScreen extends Screen {
         this.tooltips.clear();
         this.headingYs.clear();
         this.headingTexts.clear();
-        int from = page * PER_PAGE;
-        int count = Math.min(PER_PAGE, models.size() - from);
-        int x = (this.width - BUTTON_WIDTH) / 2;
-        int y = 56;
-        boolean presetsHeading = false;
-        boolean geckoHeading = false;
 
-        for (int i = 0; i < count; i++) {
-            String name = models.get(from + i);
-            if (ModelManager.DEFAULT.equals(name)) {
-                heading(x, y, "gui.movinglightblock.model_group.default");
-                y += 16;
-            } else if (name.startsWith(GeckoModelManager.PREFIX)) {
-                if (!geckoHeading) {
-                    heading(x, y, "gui.movinglightblock.model_group.gecko");
-                    y += 16;
-                    geckoHeading = true;
-                }
-            } else if (!presetsHeading) {
-                heading(x, y, "gui.movinglightblock.model_group.presets");
-                y += 16;
-                presetsHeading = true;
+        // Use the in-game GUI height (this.height), never the monitor's physical resolution.
+        int contentBottom = this.height - PAGE_BUTTONS_Y_OFFSET - CONTENT_GAP;
+        int topY = Math.min(TOP_Y, Math.max(MIN_TOP_Y, contentBottom - ROW_STRIDE));
+        boolean showHeadings = contentBottom - topY >= HEADING_HEIGHT + BUTTON_HEIGHT;
+        int candidate = Math.max(1, (contentBottom - topY) / ROW_STRIDE);
+        Layout layout = fitLayout(candidate, contentBottom, topY, showHeadings);
+        this.perPage = layout.perPage();
+
+        int pages = Math.max(1, (this.models.size() + this.perPage - 1) / this.perPage);
+        if (!this.pageInitialized) {
+            int activeIndex = this.models.indexOf(ModelManager.active());
+            if (activeIndex > 0) {
+                this.page = activeIndex / this.perPage;
             }
-            Component label;
-            if (ModelManager.DEFAULT.equals(name)) {
-                label = Component.translatable("gui.movinglightblock.model_default");
-            } else if (name.startsWith(GeckoModelManager.PREFIX)) {
-                String id = name.substring(GeckoModelManager.PREFIX.length());
-                label = Component.literal(GeckoModelManager.displayName(id));
-            } else {
-                label = Component.literal(name);
+            this.pageInitialized = true;
+        }
+        this.page = Math.max(0, Math.min(this.page, pages - 1));
+        layout = measure(this.perPage, this.page, topY, showHeadings);
+
+        int x = (this.width - BUTTON_WIDTH) / 2;
+        for (Item item : layout.items()) {
+            if (item.headingKey() != null) {
+                heading(x, item.headingY(), item.headingKey());
             }
-            if (name.equals(ModelManager.active())) {
-                label = Component.literal("[ ").append(label).append(" ]");
-            }
-            final String chosen = name;
+
+            Component label = label(item.name());
+            final String chosen = item.name();
             Button entry = Button.builder(label, button -> {
                 ModelManager.select(chosen);
                 Minecraft.getInstance().setScreen(parent);
-            }).pos(x, y).size(BUTTON_WIDTH, BUTTON_HEIGHT).build();
+            }).pos(x, item.buttonY()).size(BUTTON_WIDTH, BUTTON_HEIGHT).build();
             this.addRenderableWidget(entry);
-            if (name.startsWith(GeckoModelManager.PREFIX)) {
+
+            if (chosen.startsWith(GeckoModelManager.PREFIX)) {
                 tip(entry,
                         Component.translatable("gui.movinglightblock.tooltip.model_entry", label),
                         Component.translatable("gui.movinglightblock.tooltip.model_entry.gecko.desc"));
             } else {
                 tip(entry,
-                        Component.translatable("gui.movinglightblock.tooltip.model_entry", name),
+                        Component.translatable("gui.movinglightblock.tooltip.model_entry", chosen),
                         Component.translatable("gui.movinglightblock.tooltip.model_entry.desc"));
             }
-            y += BUTTON_HEIGHT + 4;
         }
 
-        int footerY = Math.min(this.height - 30, y + 6);
-        int pages = Math.max(1, (models.size() + PER_PAGE - 1) / PER_PAGE);
+        int pageButtonsY = this.height - PAGE_BUTTONS_Y_OFFSET;
         int smallWidth = 60;
         int gap = 8;
         int total = smallWidth * 3 + gap * 2;
@@ -108,12 +106,12 @@ public class ModelSelectScreen extends Screen {
                 page--;
                 rebuildWidgets();
             }
-        }).pos(startX, footerY).size(smallWidth, BUTTON_HEIGHT).build();
+        }).pos(startX, pageButtonsY).size(smallWidth, BUTTON_HEIGHT).build();
         this.addRenderableWidget(prev);
         tip(prev, Component.translatable("gui.movinglightblock.tooltip.prev"));
 
         Button current = Button.builder(Component.literal((page + 1) + "/" + pages), button -> {
-        }).pos(startX + smallWidth + gap, footerY).size(smallWidth, BUTTON_HEIGHT).build();
+        }).pos(startX + smallWidth + gap, pageButtonsY).size(smallWidth, BUTTON_HEIGHT).build();
         this.addRenderableWidget(current);
         tip(current, Component.translatable("gui.movinglightblock.tooltip.page"));
 
@@ -122,15 +120,83 @@ public class ModelSelectScreen extends Screen {
                 page++;
                 rebuildWidgets();
             }
-        }).pos(startX + (smallWidth + gap) * 2, footerY).size(smallWidth, BUTTON_HEIGHT).build();
+        }).pos(startX + (smallWidth + gap) * 2, pageButtonsY).size(smallWidth, BUTTON_HEIGHT).build();
         this.addRenderableWidget(next);
         tip(next, Component.translatable("gui.movinglightblock.tooltip.next"));
 
         Button done = Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .pos((this.width - 100) / 2, footerY + BUTTON_HEIGHT + 6)
+                .pos((this.width - 100) / 2, this.height - DONE_Y_OFFSET)
                 .size(100, BUTTON_HEIGHT).build();
         this.addRenderableWidget(done);
         tip(done, Component.translatable("gui.movinglightblock.tooltip.done"));
+    }
+
+    private Component label(String name) {
+        Component label;
+        if (ModelManager.DEFAULT.equals(name)) {
+            label = Component.translatable("gui.movinglightblock.model_default");
+        } else if (name.startsWith(GeckoModelManager.PREFIX)) {
+            String id = name.substring(GeckoModelManager.PREFIX.length());
+            label = Component.literal(GeckoModelManager.displayName(id));
+        } else {
+            label = Component.literal(name);
+        }
+        if (name.equals(ModelManager.active())) {
+            label = Component.literal("[ ").append(label).append(" ]");
+        }
+        return label;
+    }
+
+    private Layout fitLayout(int startPerPage, int contentBottom, int topY, boolean showHeadings) {
+        int candidate = Math.max(1, startPerPage);
+        Layout layout = measure(candidate, page, topY, showHeadings);
+        while (layout.lastBottom() > contentBottom && candidate > 1) {
+            candidate--;
+            layout = measure(candidate, page, topY, showHeadings);
+        }
+        return layout;
+    }
+
+    /** Measures one page without creating widgets, including its group headings. */
+    private Layout measure(int size, int pageIndex, int topY, boolean showHeadings) {
+        int pages = Math.max(1, (models.size() + size - 1) / size);
+        int safePage = Math.max(0, Math.min(pageIndex, pages - 1));
+        int from = Math.min(safePage * size, models.size());
+        int count = Math.min(size, models.size() - from);
+        List<Item> items = new ArrayList<>(count);
+
+        int y = topY;
+        boolean presetsHeading = false;
+        boolean geckoHeading = false;
+        for (int i = 0; i < count; i++) {
+            String name = models.get(from + i);
+            String headingKey = null;
+            int headingY = -1;
+
+            if (showHeadings) {
+                if (ModelManager.DEFAULT.equals(name)) {
+                    headingKey = "gui.movinglightblock.model_group.default";
+                    headingY = y;
+                    y += HEADING_HEIGHT;
+                } else if (name.startsWith(GeckoModelManager.PREFIX)) {
+                    if (!geckoHeading) {
+                        headingKey = "gui.movinglightblock.model_group.gecko";
+                        headingY = y;
+                        y += HEADING_HEIGHT;
+                        geckoHeading = true;
+                    }
+                } else if (!presetsHeading) {
+                    headingKey = "gui.movinglightblock.model_group.presets";
+                    headingY = y;
+                    y += HEADING_HEIGHT;
+                    presetsHeading = true;
+                }
+            }
+
+            items.add(new Item(name, y, headingKey, headingY));
+            y += ROW_STRIDE;
+        }
+        return new Layout(size, items, y - ROW_GAP);
     }
 
     private void heading(int x, int y, String key) {
@@ -176,5 +242,11 @@ public class ModelSelectScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().setScreen(parent);
+    }
+
+    private record Item(String name, int buttonY, String headingKey, int headingY) {
+    }
+
+    private record Layout(int perPage, List<Item> items, int lastBottom) {
     }
 }
