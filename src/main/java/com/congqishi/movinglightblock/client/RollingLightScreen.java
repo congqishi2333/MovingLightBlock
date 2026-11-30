@@ -261,16 +261,6 @@ public class RollingLightScreen extends AbstractContainerScreen<RollingLightMenu
             return true;
         }
 
-        boolean crafting = mode == RollingLightMenu.MODE_CRAFTING;
-        int previewX = crafting ? 16 : 18;
-        int previewY = crafting ? 16 : 17;
-        if (localX >= previewX && localX < previewX + 32
-                && localY >= previewY && localY < previewY + 32) {
-            showTooltip(List.of(
-                    Component.translatable("gui.movinglightblock.tooltip.preview"),
-                    Component.translatable("gui.movinglightblock.tooltip.preview.desc")));
-            return true;
-        }
         return false;
     }
 }

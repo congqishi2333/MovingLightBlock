@@ -37,8 +37,6 @@
   "gui.movinglightblock.tooltip.module": "Module slot",
   "gui.movinglightblock.tooltip.module.desc": "Place a crafting table, furnace or chest here to switch mode.",
   "gui.movinglightblock.tooltip.module.lock": "Empty this mode's items before taking the module out; torches are exempt.",
-  "gui.movinglightblock.tooltip.preview": "Cube preview",
-  "gui.movinglightblock.tooltip.preview.desc": "Shows the current model and torch light level.",
   "gui.movinglightblock.tooltip.model_entry": "Use model: %s",
   "gui.movinglightblock.tooltip.model_entry.desc": "Click to switch immediately; press F3 + T to reload resources.",
   "gui.movinglightblock.tooltip.model_entry.gecko.desc": "Model folder: config/movinglightblock/models/gecko/<id>/; optional _glowmask.png controls glow. F3 + T rescans.",
